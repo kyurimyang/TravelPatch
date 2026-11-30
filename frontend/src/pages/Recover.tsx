@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { buildDisruption, interpretDisruption } from '../api/disruptions'
-import { accessMessage, ApiError } from '../api/http'
+import { accessMessage, ApiError, placesMessage } from '../api/http'
 import { addPlace, buildPlan } from '../api/plans'
 import type { BuiltPlan, DisruptionEvent, EventDraft, InterpretResponse, PlaceOption, TravelTime, Wish } from '../api/types'
 import { EventChips } from '../components/EventChips'
@@ -121,12 +121,7 @@ export default function Recover() {
       .then((plan) => !cancelled && setFetched({ kind: 'ready', plan, source: 'trip' }))
       .catch((e: Error) => {
         if (cancelled) return
-        const message =
-          accessMessage(e) ??
-          (e instanceof ApiError && e.status === 503
-            ? '장소 정보를 불러올 수 없어요. 서버에 장소 검색 키가 설정되어 있는지 확인해 주세요.'
-            : '장소 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.')
-        setFetched({ kind: 'blocked', message })
+        setFetched({ kind: 'blocked', message: placesMessage(e, '장소 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.') })
       })
     return () => {
       cancelled = true
@@ -422,7 +417,7 @@ export default function Recover() {
                               response: ok(res.event, [`${addPick.title} · ${minutesLabel(m)} 넣기${unknown}`]),
                             })
                           } catch (e) {
-                            setPhase({ kind: 'error', message: accessMessage(e) ?? '장소 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' })
+                            setPhase({ kind: 'error', message: placesMessage(e, '장소 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.') })
                           }
                         }}
                       >

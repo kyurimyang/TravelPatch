@@ -17,7 +17,7 @@ from app.schemas.plan import (
 )
 from app.schemas.recovery import RecoveryInput
 from app.services.places_client import OpeningPeriod, PlaceDetails, PlacesError
-from app.services.plan_builder import build_plan, min_duration_for
+from app.services.plan_builder import PlacesLookupError, build_plan, min_duration_for
 from app.services.routes_client import RoutesError
 
 FRIDAY = date(2026, 11, 20)  # Google day 5
@@ -180,6 +180,14 @@ def test_each_place_is_looked_up_once():
 def test_google_failure_raises():
     with pytest.raises(PlacesError):
         build_plan(_request(), FakePlaces({}, fail={"ramen"}))
+
+
+def test_every_failed_place_is_named_and_all_places_were_tried():
+    places = FakePlaces({}, fail={"ramen", "sky"})
+    with pytest.raises(PlacesLookupError) as info:
+        build_plan(_request(), places)
+    assert info.value.place_ids == ("ramen", "sky")
+    assert sorted(places.asked) == ["hotel", "meiji", "ramen", "sky"]
 
 
 def test_the_built_plan_goes_straight_into_the_engine():

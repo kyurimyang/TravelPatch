@@ -176,3 +176,65 @@ def test_the_plain_search_does_not_ask_for_hours():
 
     _client(handler).search("시부야 스카이")
     assert "regularOpeningHours" not in seen["mask"]
+
+
+@pytest.fixture
+def no_wait(monkeypatch):
+    monkeypatch.setattr("app.services.places_client.RETRY_DELAY_SECONDS", 0)
+
+
+@pytest.mark.parametrize(
+    ("status", "message", "kind"),
+    [
+        (429, "Quota exceeded", "quota"),
+        (403, "API key not valid", "auth"),
+        (401, "bad", "auth"),
+        (404, "Place not found", "not_found"),
+        (400, "Invalid place ID", "not_found"),
+        (400, "Invalid field mask", "other"),
+        (503, "unavailable", "unavailable"),
+    ],
+)
+def test_error_kind_follows_the_status(no_wait, status, message, kind):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json={"error": {"message": message}})
+
+    with pytest.raises(PlacesError) as info:
+        _client(handler).details("p1")
+    assert info.value.kind == kind
+
+
+def test_a_network_failure_is_unavailable(no_wait):
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectTimeout("slow", request=request)
+
+    with pytest.raises(PlacesError) as info:
+        _client(handler).details("p1")
+    assert info.value.kind == "unavailable"
+
+
+def test_a_passing_hiccup_is_retried_once(no_wait):
+    calls = []
+    ok = {"id": "p1", "location": {"latitude": 1, "longitude": 2}}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(429, json={"error": {"message": "burst"}})
+        return httpx.Response(200, json=ok)
+
+    assert _client(handler).details("p1").place_id == "p1"
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("status", [403, 404])
+def test_a_permanent_failure_is_not_retried(no_wait, status):
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(status, json={"error": {"message": "no"}})
+
+    with pytest.raises(PlacesError):
+        _client(handler).details("p1")
+    assert len(calls) == 1

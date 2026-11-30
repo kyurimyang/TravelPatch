@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.routers.deps import get_places_client, get_routes_client_optional
 from app.schemas.models import HOTEL_ID
+from app.services.places_client import PlacesError
 from tests.services.test_plan_builder import FakePlaces, FakeRoutes, _places, _request
 
 client = TestClient(app)
@@ -24,6 +25,20 @@ def test_build_returns_engine_pieces():
 
 def test_google_failure_is_a_bad_gateway():
     assert _post(FakePlaces({}, fail={"sky"})).status_code == 502
+
+
+def test_the_answer_says_why_and_which_place():
+    class Quota(FakePlaces):
+        def details(self, place_id):
+            if place_id == "sky":
+                raise PlacesError("Places returned HTTP 429: quota", kind="quota")
+            return super().details(place_id)
+
+    res = _post(Quota({}))
+    detail = res.json()["detail"]
+    assert res.status_code == 502
+    assert detail["code"] == "PLACES_QUOTA" and "429" in detail["message"]
+    assert detail["places"] == ["sky"]
 
 
 def test_an_item_ending_before_it_starts_is_rejected():

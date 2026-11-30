@@ -1,6 +1,6 @@
 // A7 (review 2026-11-19): a request with no answer kept "읽는 중…" on screen forever.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getJson, postJson, RequestTimeoutError } from './http'
+import { ApiError, getJson, placesMessage, postJson, RequestTimeoutError } from './http'
 
 /** A server that never answers; it only gives up when the request is aborted. */
 function hangingFetch() {
@@ -41,5 +41,34 @@ describe('request timeout', () => {
     vi.stubGlobal('fetch', ok)
     await expect(postJson('/x', {})).resolves.toEqual({ a: 1 })
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('placesMessage: the reason is not lost', () => {
+  const answer = (status: number, detail: unknown) =>
+    vi.fn(async () => new Response(JSON.stringify({ detail }), { status }))
+
+  it('reads the code and the failed places from a Google failure', async () => {
+    vi.stubGlobal('fetch', answer(502, { code: 'PLACES_NOT_FOUND', message: 'HTTP 404', places: ['이치란'] }))
+    const e = (await postJson('/plans/build', {}).catch((x) => x)) as ApiError
+    expect(e).toBeInstanceOf(ApiError)
+    expect(e.code).toBe('PLACES_NOT_FOUND')
+    expect(placesMessage(e, 'x')).toContain('이치란')
+  })
+
+  it('tells quota, key, and a sleeping server apart', async () => {
+    vi.stubGlobal('fetch', answer(502, { code: 'PLACES_QUOTA', message: 'HTTP 429', places: [] }))
+    const quota = placesMessage(await postJson('/x', {}).catch((x) => x), 'x')
+    vi.stubGlobal('fetch', answer(502, { code: 'PLACES_AUTH', message: 'HTTP 403', places: [] }))
+    const auth = placesMessage(await postJson('/x', {}).catch((x) => x), 'x')
+    const asleep = placesMessage(new RequestTimeoutError('/plans/build', 20_000), 'x')
+    expect(new Set([quota, auth, asleep, 'x']).size).toBe(4)
+  })
+
+  it('still understands a plain string detail', async () => {
+    vi.stubGlobal('fetch', answer(503, 'GOOGLE_PLACES_API_KEY is not set'))
+    const e = (await postJson('/x', {}).catch((x) => x)) as ApiError
+    expect(e.message).toContain('GOOGLE_PLACES_API_KEY')
+    expect(placesMessage(e, 'x')).toContain('설정되지')
   })
 })

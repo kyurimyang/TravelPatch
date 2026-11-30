@@ -24,7 +24,7 @@ from app.schemas.models import HOTEL_ID, START_ID, Activity, Day, Preference, Tr
 from app.schemas.plan import BuiltPlan, PlanRequest, PlanWarning
 from app.services.opening_hours import hours_for_weekday
 from app.services.place_kind import place_outdoor, place_walking
-from app.services.places_client import GooglePlacesClient, PlaceDetails
+from app.services.places_client import GooglePlacesClient, PlaceDetails, PlacesError
 from app.services.routes_client import GoogleRoutesClient, RoutesError
 from app.services.travel_estimate import fill_missing_travel
 
@@ -45,13 +45,39 @@ def min_duration_for(planned: int) -> int:
     return min(planned, max(MIN_SHORTEST, half))
 
 
+class PlacesLookupError(PlacesError):
+    """Some places of the day could not be looked up. Says which ones, so the user is told
+    "the lunch place is no longer valid" and not just "something failed"."""
+
+    def __init__(self, failed: dict[str, PlacesError]) -> None:
+        first = min(failed.values(), key=lambda e: _KIND_ORDER.index(e.kind))
+        super().__init__(str(first), kind=first.kind)
+        self.place_ids = tuple(sorted(failed))
+
+
+# Which failure to report when several differ: what blocks everything (a bad key, a used-up
+# quota) before what blocks one place.
+_KIND_ORDER = ("auth", "quota", "not_found", "unavailable", "other")
+
+
 def _lookup(places: GooglePlacesClient, place_ids: list[str]) -> dict[str, PlaceDetails]:
-    """Details for each distinct id, in parallel (each call waits on the network). Any failure
-    raises: a day cannot be recovered without knowing where its places are."""
+    """Details for each distinct id, in parallel (each call waits on the network). A day cannot
+    be recovered without knowing where its places are, so any failure raises, after every place
+    has been tried, naming all the ones that failed (PlacesLookupError)."""
     unique = sorted(set(place_ids))
+
+    def one(place_id: str) -> PlaceDetails | PlacesError:
+        try:
+            return places.details(place_id)
+        except PlacesError as e:
+            return e
+
     with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
-        found = list(pool.map(places.details, unique))
-    return dict(zip(unique, found, strict=True))
+        found = list(pool.map(one, unique))
+    failed = {pid: r for pid, r in zip(unique, found, strict=True) if isinstance(r, PlacesError)}
+    if failed:
+        raise PlacesLookupError(failed)
+    return {pid: r for pid, r in zip(unique, found, strict=True) if isinstance(r, PlaceDetails)}
 
 
 def _zone(name: str) -> ZoneInfo:

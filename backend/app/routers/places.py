@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.routers.deps import charged_places
+from app.routers.places_errors import places_http_error
 from app.schemas.place import PlaceOption, PlaceSearchResponse
 from app.services.places_client import GooglePlacesClient, PlacesError
 from app.services.travel_estimate import haversine_km
@@ -45,7 +46,7 @@ def search(
     try:
         hits = places.search(query, near=hotel, radius_m=BIAS_RADIUS_M)
     except PlacesError as e:  # the message never holds the key (places_client)
-        raise HTTPException(status_code=502, detail=str(e)) from e
+        raise places_http_error(e) from e
     return PlaceSearchResponse(
         candidates=tuple(
             PlaceOption(

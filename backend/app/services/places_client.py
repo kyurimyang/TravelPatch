@@ -8,8 +8,9 @@ also what Google recommends to keep cost down.
 """
 
 import os
+import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from dotenv import load_dotenv
@@ -20,6 +21,9 @@ _ENV_PATH = Path(__file__).resolve().parents[3] / ".env"
 BASE_URL = "https://places.googleapis.com/v1"
 TIMEOUT_SECONDS = 10.0
 MAX_CANDIDATES = 5
+# One more try for answers that often pass on their own: a burst over the per-minute quota, a
+# Google hiccup, a dropped connection. A used-up daily quota fails again, which is cheap to learn.
+RETRY_DELAY_SECONDS = 0.7
 NEAR_RADIUS_M = 1500.0  # substitutes: about a 20-minute walk around the closed place
 
 SEARCH_FIELDS = "places.id,places.displayName,places.formattedAddress,places.location,places.types"
@@ -33,8 +37,34 @@ DETAIL_FIELDS = "id,location,timeZone,regularOpeningHours.periods,types"
 SEARCH_WITH_HOURS_FIELDS = SEARCH_FIELDS + ",places.timeZone,places.regularOpeningHours.periods"
 
 
+# Why Google could not answer, so the screen can say something true instead of one sentence:
+#   quota        HTTP 429: the (daily or per-minute) quota is used up
+#   auth         HTTP 401/403: the key is wrong, restricted, or the API / billing is off
+#   not_found    HTTP 404 (or 400 about the place id): the stored place id is no longer valid
+#   unavailable  HTTP 5xx, network failure, timeout: Google or the connection, try again
+#   other        anything else
+PlacesErrorKind = Literal["quota", "auth", "not_found", "unavailable", "other"]
+RETRYABLE: frozenset[str] = frozenset({"quota", "unavailable"})
+
+
+def _kind_for_status(status: int, detail: str) -> PlacesErrorKind:
+    if status == 429:
+        return "quota"
+    if status in (401, 403):
+        return "auth"
+    if status == 404 or (status == 400 and "place" in detail.lower()):
+        return "not_found"
+    if status >= 500:
+        return "unavailable"
+    return "other"
+
+
 class PlacesError(RuntimeError):
     """Google could not answer (network, quota, bad key). The message never contains the key."""
+
+    def __init__(self, message: str, kind: PlacesErrorKind = "other") -> None:
+        super().__init__(message)
+        self.kind: PlacesErrorKind = kind
 
 
 class PlacesConfigError(PlacesError):
@@ -113,17 +143,31 @@ class GooglePlacesClient:
         self._http = client or httpx.Client(timeout=TIMEOUT_SECONDS)
 
     def _call(self, method: str, url: str, fields: str, **kwargs: Any) -> dict[str, Any]:
+        try:
+            return self._call_once(method, url, fields, **kwargs)
+        except PlacesError as first:
+            if first.kind not in RETRYABLE:
+                raise
+        time.sleep(RETRY_DELAY_SECONDS)
+        return self._call_once(method, url, fields, **kwargs)
+
+    def _call_once(self, method: str, url: str, fields: str, **kwargs: Any) -> dict[str, Any]:
         headers = {"X-Goog-Api-Key": self._key, "X-Goog-FieldMask": fields}
         try:
             response = self._http.request(method, url, headers=headers, **kwargs)
         except httpx.HTTPError as exc:
-            raise PlacesError(f"Places request failed: {type(exc).__name__}") from exc
+            raise PlacesError(
+                f"Places request failed: {type(exc).__name__}", kind="unavailable"
+            ) from exc
         if response.status_code != 200:
             try:
                 detail = response.json().get("error", {}).get("message", "")
             except ValueError:
                 detail = ""
-            raise PlacesError(f"Places returned HTTP {response.status_code}: {detail[:200]}")
+            raise PlacesError(
+                f"Places returned HTTP {response.status_code}: {detail[:200]}",
+                kind=_kind_for_status(response.status_code, detail),
+            )
         return response.json()
 
     def _search(
