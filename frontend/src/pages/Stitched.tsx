@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import type { BuiltPlan, DisruptionEvent, RecoveryResult } from '../api/types'
-import delayPatch from '../assets/patches/hole-delay.svg'
 import { OP_LABEL } from '../components/DiffRow'
 import { DEFAULT_ICON, iconsById } from '../lib/placeIcons'
+import { holeArt } from '../lib/holeArt'
 import { strategyLabel } from '../lib/strategy'
 import { applyPatch, patchFrom } from '../lib/patches'
 import { dayKept } from '../lib/kept'
@@ -91,7 +91,7 @@ export default function Stitched() {
 
       <div className="stitched__body">
         <div className="stitched__hero">
-          <img src={delayPatch} alt="" aria-hidden="true" />
+          <img src={holeArt(navState?.eventType)} alt="" aria-hidden="true" />
           {/* Round down, same as everywhere else: a plan that changed something must not read 100%. */}
           {/* "100%" alone reads as "nothing changed": a day pushed back says so instead. */}
           {rate === 100 && shift ? (
@@ -160,9 +160,16 @@ export default function Stitched() {
         <button type="button" className="stitched__undo" onClick={undo}>
           실 풀기
         </button>
-        <ExitLink flow="recover" className="tp-btn-primary tp-denim">
-          오늘 일정으로
-        </ExitLink>
+        {navState?.source === 'sample' ? (
+          // The example just showed what a patch does: the next step is the user's own trip.
+          <Link className="tp-btn-primary tp-denim" to="/new" replace>
+            내 여행으로 해 보기
+          </Link>
+        ) : (
+          <ExitLink flow="recover" className="tp-btn-primary tp-denim">
+            오늘 일정으로
+          </ExitLink>
+        )}
       </div>
     </div>
   )

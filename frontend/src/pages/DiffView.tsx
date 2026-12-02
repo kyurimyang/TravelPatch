@@ -2,15 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { createRecovery, lockActivities, restoreActivity } from '../api/recoveries'
 import type { Counterfactual, RecoveryInput, RecoveryResponse, RecoveryResult } from '../api/types'
-import closedArt from '../assets/patches/hole-closed.svg'
-import delayArt from '../assets/patches/hole-delay.svg'
-import lateArt from '../assets/patches/hole-late.svg'
-import rainArt from '../assets/patches/hole-rain.svg'
-import tiredArt from '../assets/patches/hole-tired.svg'
-import mendArt from '../assets/patches/patch-mend.svg'
 import { CandidateCard } from '../components/CandidateCard'
 import { SummaryBar } from '../components/SummaryBar'
 import { WhyPanel } from '../components/WhyPanel'
+import { holeArt } from '../lib/holeArt'
 import { reasonTag } from '../lib/reasons'
 import { StateCard } from '../components/StateCard'
 import { StitchLoader } from '../components/StitchLoader'
@@ -29,15 +24,6 @@ import './DiffView.css'
 
 // Cloth for each candidate's swatch, in candidate order.
 const SWATCHES = ['check', 'stripe', 'plaid'] as const
-
-// The hole patch that shows what kind of thing broke the day.
-const HOLE_ART: Record<string, string> = {
-  DELAY: delayArt,
-  WEATHER: rainArt,
-  CLOSURE: closedArt,
-  FATIGUE: tiredArt,
-  EXTEND: lateArt,
-}
 
 // Headline when there are no chips (the page was opened directly): say what kind of hole it is.
 const HOLE_TITLE: Record<string, string> = {
@@ -171,6 +157,16 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
     setNotice(`${withJosa(titleOf.get(cf.restored_id) ?? '그 조각', '을/를')} 살린 안으로 바꿨어요.`)
   }
 
+  // Back from an adopted "what if" to the candidate as the server gave it.
+  function unadopt() {
+    setAdopted((a) => {
+      const rest = { ...a }
+      delete rest[candidate.strategy]
+      return rest
+    })
+    setNotice(null)
+  }
+
   async function lock(activityId: string) {
     setBusy(true)
     setNotice(null)
@@ -198,7 +194,7 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
     <div className="diff-view">
       <div className="diff-view__body">
         <section className="diff-view__hole tp-fabric" aria-label="구멍 요약">
-          <img className="diff-view__hole-art" src={HOLE_ART[event.type] ?? mendArt} alt="" aria-hidden="true" />
+          <img className="diff-view__hole-art" src={holeArt(event.type)} alt="" aria-hidden="true" />
           <span className="diff-view__hole-tag tp-tagstitch">풀린 실</span>
           <h1>{chips[0] ?? HOLE_TITLE[event.type] ?? '일정에 구멍이 났어요'}</h1>
           {chips.length > 1 && (
@@ -238,9 +234,17 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
             <span className="tp-tagstitch">시침질 중</span>
           </div>
           {busy && <StitchLoader size="inline" steps={['고정하고 다시 맞추는 중이에요']} />}
-          {notice && (
+          {(notice || isAdopted) && (
             <p className="diff-view__notice" role="status">
-              {notice}
+              {notice ?? '살린 안을 보고 있어요.'}
+              {isAdopted && (
+                <>
+                  {' '}
+                  <button type="button" className="why__link" onClick={unadopt}>
+                    원래 후보로 돌아가기
+                  </button>
+                </>
+              )}
             </p>
           )}
           <CandidateCard
