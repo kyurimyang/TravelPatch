@@ -73,6 +73,14 @@ export default function Main() {
   const stops = day.items.filter((it) => !it.dropped).slice(0, 6)
   const { pieces, height: mapHeight } = quiltLayout(stops.length, `${trip.id}:${day.date}`)
   const dayNeeds = needsCheck({ days: [day] }, now.date)
+  // The day already ends after the back-at-hotel time (2026-12-02): say it here, before any hole,
+  // or a patch "fixes" the whole day for it. Not on a departure day: the flight sets that end.
+  const departureDay = !!trip.departure && day.date === trip.endDate
+  const lateEnd =
+    !departureDay && day.date >= now.date
+      ? Math.max(-1, ...day.items.filter((it) => !it.dropped).map((it) => it.end ?? it.start ?? -1))
+      : -1
+  const pastDeadline = lateEnd > trip.endDeadline
   const dayPhase = isToday ? 'today' : now.date < day.date ? 'upcoming' : 'past'
   const status = (i: number) =>
     i === todayIndex ? '오늘' : now.date < trip.days[i].date ? '다가오는 날' : '지난 날'
@@ -108,6 +116,15 @@ export default function Main() {
 
       {/* Settling places/times can wait past registration (Confirm, 2026-11-23). Only the day on
           screen is counted: that is the day a patch would be asked for (2026-12-02). */}
+      {pastDeadline && (
+        <Link className="main-screen__todo tp-fabric" to={`/trips/${trip.id}/edit`} state={{ dayIndex }}>
+          <span>
+            일정이 {formatTime(lateEnd)}에 끝나는데 숙소로 돌아올 시각이 {formatTime(trip.endDeadline)}이에요
+          </span>
+          <b>시각 고치기</b>
+        </Link>
+      )}
+
       {dayNeeds > 0 && (
         <Link className="main-screen__todo tp-fabric" to={`/trips/${trip.id}/edit`} state={{ dayIndex }}>
           <span>

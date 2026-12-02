@@ -101,6 +101,11 @@ def solve_fixed_order(
     inp = solver_view(inp)  # the event applied, e.g. a booking moved to its new time
     ev = inp.event
     added = getattr(ev, "activity_id", None) if ev.type == "MUST_VISIT" else None
+    # Pieces start no earlier than planned (2026-12-02), except when the hole itself asks for it:
+    # rain coming (finish outside before it) or a booking moved earlier (be there in time).
+    may_pull = any(
+        e.type == "WEATHER" or e.type == "RESERVATION_CHANGE" for e in (ev, *inp.more_events)
+    )
     constraints = build_constraints(inp)
     acts = {a.id: a for a in inp.activities}
     prefs = {p.activity_id: p.tier for p in inp.preferences}
@@ -186,13 +191,18 @@ def solve_fixed_order(
                     starts = [a.reservation_time] if a.reservation_time >= ready else []
                 else:
                     s0 = _round_up(earliest)
+                    # Never earlier than planned (2026-12-02): a patch moves a piece later when it
+                    # must, never ahead of the time the traveller planned to be there (a closed
+                    # dinner pulled the whole morning 25 minutes ahead), unless `may_pull`. The
+                    # added place has no planned time, so any start from s0 is fine for it.
+                    first = s0 if a.id == added or may_pull else max(s0, _round_up(a.planned_start))
                     if dense_starts:
-                        starts = list(range(s0, deadline, STEP))
-                    else:
-                        # A later start only adds D_time and delay, except between s0 and the
-                        # planned start: there, waiting trades D_time against how tight the
-                        # following activities become, so every step in between can be optimal.
+                        starts = list(range(first, deadline, STEP))
+                    elif a.id == added or may_pull:
                         starts = [*range(s0, a.planned_start, STEP), max(s0, a.planned_start)]
+                    else:
+                        # A later start only adds D_time and delay: the first allowed one.
+                        starts = [first]
                 booked = opt.substitute is None and a.reservation_time is not None
                 if a.category == Category.MEAL and not booked:
                     # Hard: a meal (or its substitute) starts near when it was planned (A3).
