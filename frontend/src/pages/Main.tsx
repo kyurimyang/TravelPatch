@@ -63,6 +63,13 @@ export default function Main() {
   const dayPatches = trip.patches.filter((p) => p.date === day.date)
   /** The start first planned for a piece a patch moved (the oldest patch's "before"), or null
    *  when it starts as planned. */
+  /** A piece a patch moved to a nearby place, with that place's id kept (2026-12-02). Older
+   *  patches kept no id: their piece still points at the closed place, so no map for it. */
+  const newPlace = (it: (typeof day.items)[number]) =>
+    !!it.substituted &&
+    dayPatches.some((p) => p.changes.some((c) => c.itemId === it.id && c.op === 'substitute' && c.after?.placeId))
+  /** What a piece is called on screen: a stand-in is "근처 다른 곳" (its Google name is not kept). */
+  const shownTitle = (it: (typeof day.items)[number]) => (it.substituted && !it.dropped ? '근처 다른 곳' : it.title)
   const plannedStart = (it: (typeof day.items)[number]): number | null => {
     if (!it.patched || it.start == null) return null
     for (const p of dayPatches) {
@@ -173,7 +180,7 @@ export default function Main() {
                   )}
                 </span>
                 <span className="main-screen__label-name" title={it.title}>
-                  {mapTitle(it.title)}
+                  {mapTitle(shownTitle(it))}
                 </span>
               </span>
             </div>
@@ -201,7 +208,7 @@ export default function Main() {
             <span>
               {isToday ? '다음 일정' : '이날 첫 일정'} · <b>{formatTime(next.start!)}</b>
             </span>
-            <strong>{next.title}</strong>
+            <strong>{shownTitle(next)}</strong>
             {/* What the list below does not say: how long until it starts. */}
             <span>
               {isToday
@@ -250,8 +257,15 @@ export default function Main() {
           {day.items.map((it) => {
             const isNext = it.id === next?.id
             const planned = it.dropped ? null : plannedStart(it)
-            const place = it.dropped ? null : placeLabel(it)
-            const map = it.dropped ? null : mapsUrl(it)
+            const swapped = !!it.substituted && !it.dropped
+            const place = it.dropped ? null : swapped ? `원래 ${it.title}` : placeLabel(it)
+            const map = it.dropped
+              ? null
+              : swapped
+                ? newPlace(it)
+                  ? mapsUrl({ title: '근처 다른 곳', placeQuery: null, placeId: it.placeId })
+                  : null
+                : mapsUrl(it)
             return (
               <li key={it.id} className={it.dropped ? 'main-screen__piece--dropped' : undefined}>
                 <span className={isNext ? 'main-screen__time main-screen__time--next' : 'main-screen__time'}>
@@ -268,14 +282,14 @@ export default function Main() {
                 </span>
                 <img src={itemIcon(it)} alt="" aria-hidden="true" />
                 <span className="main-screen__piece-text">
-                  <b>{it.dropped ? <s>{it.title}</s> : it.title}</b>
+                  <b>{it.dropped ? <s>{it.title}</s> : shownTitle(it)}</b>
                   {/* One quiet line under the title: where (when it says more than the title), then
                       what kind. The map is its own button at the row's end, not more text here. */}
                   <span className="main-screen__meta">
                     {place && <span className="main-screen__place">{place}</span>}
                     {it.dropped
                       ? '패치로 뺐어요'
-                      : [CATEGORY_LABEL[it.category], TIER_LABEL[it.tier], it.substituted && '근처 다른 곳'].filter(Boolean).join(' · ')}
+                      : [CATEGORY_LABEL[it.category], TIER_LABEL[it.tier]].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 {map && (
@@ -284,7 +298,7 @@ export default function Main() {
                     href={map}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${place ?? it.title} Google 지도에서 열기`}
+                    aria-label={`${swapped ? '근처 다른 곳' : (place ?? it.title)} Google 지도에서 열기`}
                   >
                     <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18">
                       <path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15Z" />

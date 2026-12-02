@@ -5,7 +5,11 @@
 import type { DisruptionEvent, Op, RecoveryResult } from '../api/types'
 import type { Trip, TripItem } from '../store/trip'
 
-type Slot = { start: number; end: number }
+/** A slot of a changed piece. `placeId` only on a substitute (2026-12-02): before = the piece's
+ *  own place, after = the stand-in's, so the trip points at the new place and "실 풀기" points it
+ *  back. Ids only, never Google's name (terms). Kept inside the slot, which the account stores
+ *  as it is (recovery_changes.before/after are jsonb): no new column. */
+type Slot = { start: number; end: number; placeId?: string | null }
 
 export type PatchChange = {
   itemId: string
@@ -39,6 +43,8 @@ export function patchFrom(
   savedAt: string,
   eventType: DisruptionEvent['type'] | null = null,
   added: PatchChange['added'] | null = null,
+  /** Google place id of each stand-in, by substitute id (from the input the server used). */
+  substitutePlaces: Record<string, string> = {},
 ): SavedPatch {
   return {
     id,
@@ -54,7 +60,10 @@ export function patchFrom(
         itemId: c.activity_id,
         op: c.op,
         before: c.before ?? null,
-        after: c.after ?? null,
+        after:
+          c.op === 'substitute' && c.after && c.substitute_id && substitutePlaces[c.substitute_id]
+            ? { ...c.after, placeId: substitutePlaces[c.substitute_id] }
+            : (c.after ?? null),
         ...(c.op === 'add' && added ? { added } : {}),
       })),
   }
@@ -67,6 +76,16 @@ function mapDay(trip: Trip, date: string, f: (it: TripItem) => TripItem): Trip['
 /** The trip with the patch applied and recorded. Applying the same patch id twice does nothing. */
 export function applyPatch(trip: Trip, patch: SavedPatch): Trip {
   if (trip.patches.some((p) => p.id === patch.id)) return trip
+  // A stand-in with a place id: remember the piece's own place in `before`, for "실 풀기".
+  const own = new Map(trip.days.find((d) => d.date === patch.date)?.items.map((it) => [it.id, it.placeId ?? null]) ?? [])
+  patch = {
+    ...patch,
+    changes: patch.changes.map((c) =>
+      c.op === 'substitute' && c.after?.placeId && c.before && own.has(c.itemId)
+        ? { ...c, before: { ...c.before, placeId: own.get(c.itemId)! } }
+        : c,
+    ),
+  }
   const byItem = new Map(patch.changes.map((c) => [c.itemId, c]))
   const days = mapDay(trip, patch.date, (it) => {
     const c = byItem.get(it.id)
@@ -78,6 +97,7 @@ export function applyPatch(trip: Trip, patch: SavedPatch): Trip {
       start: c.after.start,
       end: c.after.end,
       substituted: c.op === 'substitute' || it.substituted,
+      ...(c.op === 'substitute' && c.after.placeId ? { placeId: c.after.placeId } : {}),
       patched: true,
     }
   })
@@ -134,6 +154,7 @@ export function undoPatch(trip: Trip, patchId: string): Trip {
       end: c.before.end,
       dropped: false,
       substituted: c.op === 'substitute' ? false : it.substituted,
+      ...(c.op === 'substitute' && c.before.placeId !== undefined ? { placeId: c.before.placeId } : {}),
       patched: stillPatched.has(it.id),
     }
   })

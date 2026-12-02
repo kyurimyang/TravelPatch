@@ -1208,6 +1208,8 @@ export interface components {
             penalty: number;
             /** Outdoor */
             outdoor?: boolean | null;
+            /** Place Id */
+            place_id?: string | null;
         };
         /**
          * Tier

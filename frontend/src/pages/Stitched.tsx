@@ -27,6 +27,7 @@ export default function Stitched() {
     eventType?: DisruptionEvent['type']
     patchId?: string
     titles?: Record<string, string>
+    substitutePlaces?: Record<string, string>
     back?: RecoveryState
     added?: PatchChange['added'] | null
     /** Set on this history entry once its patch is stitched: coming back does not stitch again. */
@@ -43,7 +44,7 @@ export default function Stitched() {
   // entry is then marked: after "패치 풀고 고치기", browser forward must not put the patch back.
   useEffect(() => {
     if (!saves || !result || navState?.stitched) return
-    stitch(patchFrom(navState!.patchId!, date!, result, navState?.chips ?? [], new Date().toISOString(), navState?.eventType ?? null, navState?.added ?? null))
+    stitch(patchFrom(navState!.patchId!, date!, result, navState?.chips ?? [], new Date().toISOString(), navState?.eventType ?? null, navState?.added ?? null, navState?.substitutePlaces ?? {}))
     navigate('.', { replace: true, state: { ...navState, stitched: true } })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -79,7 +80,7 @@ export default function Stitched() {
   // the patch's own rate, which leaves out the places already visited and earlier patches.
   // Computed with the patch applied here, so the number is right before the stitch effect runs.
   const withPatch =
-    saves && trip ? applyPatch(trip, patchFrom(navState!.patchId!, date!, result, [], '', null, navState?.added ?? null)) : null
+    saves && trip ? applyPatch(trip, patchFrom(navState!.patchId!, date!, result, [], '', null, navState?.added ?? null, navState?.substitutePlaces ?? {})) : null
   const rate = Math.floor((withPatch ? dayKept(withPatch, date!) : result.preservation_rate) * 100)
   const dropped = result.changes.filter((c) => c.op === 'drop').length
   const changed = result.changes.filter((c) => c.op !== 'keep' && c.op !== 'drop').length

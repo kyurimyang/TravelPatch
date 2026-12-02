@@ -296,6 +296,10 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
             // Made once here, so a re-render or StrictMode re-run of Stitched cannot save twice.
             patchId: `${plan.day.date ?? 'day'}-${Date.now()}`,
             titles: Object.fromEntries(titleOf),
+            // Stand-ins' Google place ids: the stitched trip points at the new place (ids only).
+            substitutePlaces: Object.fromEntries(
+              (currentInput.substitutes ?? []).flatMap((s) => (s.place_id ? [[s.id, s.place_id]] : [])),
+            ),
           }}
         >
           이 패치로 박음질하기

@@ -83,6 +83,9 @@ class Substitute(_Frozen):
     # (so an unknown place stands in for an outdoor one only when it is dry). Known indoor
     # places are how "rain, so somewhere inside instead" becomes a patch (2026-11-26).
     outdoor: bool | None = None
+    # Google place id of the stand-in, for the trip to keep once stitched: the map link opens the
+    # new place (2026-12-02). Ids may be stored; the name may not (terms, decision 2026-11-16).
+    place_id: str | None = None
 
     @model_validator(mode="after")
     def _check_durations(self) -> "Substitute":
