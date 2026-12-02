@@ -2,6 +2,7 @@ import pytest
 
 from app.main import app
 from app.routers.deps import (
+    get_coord_cache,
     get_guest_quota,
     get_interpret_provider,
     get_places_client,
@@ -10,6 +11,7 @@ from app.routers.deps import (
     get_provider_optional,
     get_routes_client_optional,
 )
+from app.services.coord_cache import CoordCache
 
 
 class _NotInTests:
@@ -33,6 +35,9 @@ def no_live_services():
     app.dependency_overrides[get_provider_optional] = lambda: None
     app.dependency_overrides[get_places_client_optional] = lambda: None
     app.dependency_overrides[get_routes_client_optional] = lambda: None
+    # A fresh memory-only cache per test: no Supabase, and nothing carried between tests.
+    coords = CoordCache()
+    app.dependency_overrides[get_coord_cache] = lambda: coords
     # Every test starts with an unused guest limit. Not an override: some tests clear the
     # overrides midway, and a counter shared across the run would make results depend on order.
     get_guest_quota.cache_clear()

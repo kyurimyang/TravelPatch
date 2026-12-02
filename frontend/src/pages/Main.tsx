@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { HoleAlert, isLate } from '../components/HoleAlert'
 import { CATEGORY_LABEL } from '../lib/category'
 import { itemIcon } from '../lib/placeIcons'
+import { mapsUrl, placeLabel } from '../lib/placeLink'
 import type { Tier } from '../lib/tier'
 import { formatDate, formatTime, tripLength } from '../lib/time'
 import { deviceNow, needsCheck, nextItem } from '../lib/today'
@@ -218,6 +219,8 @@ export default function Main() {
         <ul>
           {day.items.map((it) => {
             const isNext = it.id === next?.id
+            const place = it.dropped ? null : placeLabel(it)
+            const map = it.dropped ? null : mapsUrl(it)
             return (
               <li key={it.id} className={it.dropped ? 'main-screen__piece--dropped' : undefined}>
                 <span className={isNext ? 'main-screen__time main-screen__time--next' : 'main-screen__time'}>
@@ -226,6 +229,18 @@ export default function Main() {
                 <img src={itemIcon(it)} alt="" aria-hidden="true" />
                 <span className="main-screen__piece-text">
                   <b>{it.dropped ? <s>{it.title}</s> : it.title}</b>
+                  {(place || map) && (
+                    <span className="main-screen__place">
+                      {map ? (
+                        <a href={map} target="_blank" rel="noopener noreferrer">
+                          {place ?? '지도에서 보기'}
+                          <span className="sr-only"> (Google 지도에서 열기)</span>
+                        </a>
+                      ) : (
+                        place
+                      )}
+                    </span>
+                  )}
                   <span>
                     {it.dropped
                       ? '패치로 뺐어요'
@@ -242,9 +257,9 @@ export default function Main() {
 
       <div className="main-screen__cta">
         <Link className="tp-btn-primary tp-denim" to="/recover" state={{ dayIndex }}>
-          일정이 깨졌어요
+          일정에 구멍이 났어요
         </Link>
-        <p>깨진 일정은 직접 알려 주세요.</p>
+        <p>구멍 난 일정은 직접 알려 주세요.</p>
       </div>
 
       <Link className="main-screen__guide" to="/guide">

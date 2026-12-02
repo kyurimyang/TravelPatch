@@ -92,7 +92,7 @@ export default function Patchwork() {
           {t.patches.map((p) => (
             <li key={p.id}>
               <span className="patchwork__date">{shortDate(p.date)}</span>
-              <span className="patchwork__what">{p.chips.length ? p.chips.join(' · ') : '일정이 깨진 날'}</span>
+              <span className="patchwork__what">{p.chips.length ? p.chips.join(' · ') : '구멍 난 날'}</span>
               <span className="patchwork__op">{mainOp(p)}</span>
             </li>
           ))}
@@ -112,7 +112,7 @@ export default function Patchwork() {
 
       {withPatches.length === 0 && (
         <StateCard kind="empty" title="아직 덧댄 패치가 없어요">
-          <p>여행 중에 일정이 깨지면 ‘일정이 깨졌어요’에서 패치를 박음질해 보세요.</p>
+          <p>여행 중에 일정에 구멍이 나면 ‘일정에 구멍이 났어요’에서 패치를 박음질해 보세요.</p>
         </StateCard>
       )}
       {finished.map((t) => tripCard(t, true))}

@@ -9,6 +9,7 @@ from fastapi import Depends, Header, HTTPException, Request
 
 from app.llm.provider import LLMConfigError, LLMProvider, OpenAIProvider, interpret_provider
 from app.services.auth import AuthConfigError, AuthError, TokenVerifier, get_verifier
+from app.services.coord_cache import CoordCache, table_store
 from app.services.guest_quota import GuestQuota, Kind, store_from_env
 from app.services.places_client import GooglePlacesClient, PlacesConfigError
 from app.services.routes_client import GoogleRoutesClient, RoutesConfigError, routes_enabled
@@ -68,6 +69,13 @@ def get_places_client_optional() -> GooglePlacesClient | None:
         return _google_places()
     except PlacesConfigError:
         return None
+
+
+@lru_cache(maxsize=1)
+def get_coord_cache() -> CoordCache:
+    """One cache for the process: memory, plus the `places` table when the DB keys are set."""
+    store = table_store()
+    return CoordCache(*store) if store is not None else CoordCache()
 
 
 @lru_cache(maxsize=1)

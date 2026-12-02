@@ -329,6 +329,19 @@
   color: var(--color-text-muted);
 }
 
+/* Where the piece happens (2026-11-28): the user's words, a link into Google Maps. Darker than
+   the category line under it, so "where" reads before "what kind". */
+.main-screen__piece-text .main-screen__place {
+  color: var(--color-text);
+}
+
+.main-screen__place a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 3px;
+}
+
 /* The row tags speak the day tabs' language (2026-11-24): "다음" is the chosen tab (indigo, white
    stitch inside), "패치" an unchosen one (linen, dashed indigo edge). Same box for both. */
 .main-screen__pieces .main-screen__next-tag,
