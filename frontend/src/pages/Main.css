@@ -348,13 +348,11 @@
   gap: 3px;
   max-width: 100%;
   min-height: 26px;
-  padding: 0 var(--space-2);
-  box-sizing: border-box;
-  /* No fill of its own (2026-12-02: a white tag stood out of the linen): the row's cloth shows
-     through, a hemp edge and denim text mark it as a link. */
-  border: 1.5px solid var(--tp-hemp);
-  border-radius: 999px;
-  background: transparent;
+  padding: 0;
+  /* No fill, no edge (2026-12-02: a white tag stood out of the linen): the pin and the denim
+     text are what mark it as a link. */
+  border: 0;
+  background: none;
   color: var(--tp-denim-deep);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -377,8 +375,6 @@
 
 /* No link: the place in plain text, still before the kind. */
 .main-screen__place--plain {
-  border-color: transparent;
-  padding: 0;
   color: var(--color-text);
   font-weight: 500;
 }
