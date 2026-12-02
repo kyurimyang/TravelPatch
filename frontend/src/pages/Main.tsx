@@ -281,17 +281,17 @@ export default function Main() {
       </Link>
 
       {/* Pinned above the tab bar (2026-12-02): the one thing to reach mid-trip without scrolling
-          past the quilt and the list. A day before the trip says "try it first"; a day gone by is
+          past the quilt and the list. A day ahead mends a hole known in advance (stitching saves it); a day gone by is
           the record of the trip, nothing to mend. */}
       {dayPhase !== 'past' && (
         <div className="main-screen__cta tp-pinked-top">
           <Link className="tp-btn-primary tp-denim" to="/recover" state={{ dayIndex }}>
-            {dayPhase === 'today' ? '일정에 구멍이 났어요' : '이런 일이 생기면? 미리 해 보기'}
+            {dayPhase === 'today' ? '일정에 구멍이 났어요' : '구멍 미리 덧대기'}
           </Link>
           <p>
             {dayPhase === 'today'
               ? '구멍 난 일정은 직접 알려 주세요.'
-              : '여행 전에 비·지연 같은 구멍을 미리 덧대 볼 수 있어요.'}
+              : '예약 변경처럼 미리 안 구멍을 덧대 둬요. 박음질하면 일정에 반영돼요.'}
           </p>
         </div>
       )}
