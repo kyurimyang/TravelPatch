@@ -321,25 +321,63 @@
 }
 
 .main-screen__piece-text b {
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.35;
 }
 
-.main-screen__piece-text span {
+/* The line under the title: a map tag, then the kind of piece. */
+.main-screen__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1, 4px) var(--space-2);
+  margin-top: 2px;
+}
+
+.main-screen__kind {
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
-/* Where the piece happens (2026-11-28): the user's words, a link into Google Maps. Darker than
-   the category line under it, so "where" reads before "what kind". */
-.main-screen__piece-text .main-screen__place {
-  color: var(--color-text);
+/* Where the piece happens (2026-11-28): the user's words, a link into Google Maps, as a small
+   tag in denim so it reads as something to tap, not as more text. */
+.main-screen__place {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 0 var(--space-2);
+  box-sizing: border-box;
+  border: 1.5px solid var(--tp-denim-deep);
+  border-radius: 999px;
+  background: var(--tp-lace);
+  color: var(--tp-denim-deep);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
 }
 
-.main-screen__place a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-style: dashed;
-  text-underline-offset: 3px;
+.main-screen__place > span:not(.sr-only) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-screen__place svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+/* No link: the place in plain text, still before the kind. */
+.main-screen__place--plain {
+  border-color: var(--tp-hemp);
+  color: var(--color-text);
+  font-weight: 500;
 }
 
 /* The row tags speak the day tabs' language (2026-11-24): "다음" is the chosen tab (indigo, white
