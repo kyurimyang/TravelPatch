@@ -243,3 +243,9 @@
 .day-pieces__dropped .day-pieces__row {
   opacity: 0.6;
 }
+
+/* "틴 성모 성당 대신": the piece a stand-in replaced, quieter than a place. */
+.day-pieces__place--was {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}

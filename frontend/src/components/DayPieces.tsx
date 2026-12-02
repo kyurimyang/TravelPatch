@@ -61,7 +61,11 @@ export function DayPieces({ trip, day, isToday, nextId, names }: Props) {
     // On an earlier tab a stand-in of that patch says what it became; elsewhere the place as is.
     const oldId = swappedHere ? (c!.before?.placeId ?? null) : null
     const oldName = swappedHere ? ((oldId && names.get(oldId)?.name) || it.placeQuery?.trim() || null) : null
-    const place = it.dropped ? null : swappedHere ? null : (google ?? (it.substituted ? '근처 다른 곳' : placeLabel(it)))
+    // A stand-in from an earlier patch is called by its new place (2026-12-02: "틴 성모 성당" with
+    // "성 니콜라스 교회" under it read as the old plan); the piece it replaced stays as a note.
+    const standIn = !!it.substituted && !it.dropped && !swappedHere
+    const title = standIn ? (google ?? '근처 다른 곳') : it.title
+    const place = it.dropped ? null : swappedHere || standIn ? null : (google ?? placeLabel(it))
     const newName = swappedHere ? (google ?? '근처 다른 곳') : null
     const moved = c && c.before && c.after && c.before.start !== c.after.start ? c.before.start : null
     const map = it.dropped
@@ -85,9 +89,10 @@ export function DayPieces({ trip, day, isToday, nextId, names }: Props) {
         </span>
         <img src={itemIcon(it)} alt="" aria-hidden="true" />
         <span className="day-pieces__text">
-          <b>{it.dropped ? <s>{it.title}</s> : it.title}</b>
+          <b>{it.dropped ? <s>{it.title}</s> : title}</b>
           <span className="day-pieces__meta">
             {place && <span className="day-pieces__place">{place}</span>}
+            {standIn && <span className="day-pieces__place day-pieces__place--was">{it.title} 대신</span>}
             {newName && (
               <span className="day-pieces__swap">
                 {newName}

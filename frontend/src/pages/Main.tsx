@@ -64,6 +64,9 @@ export default function Main() {
   }
 
   const day = trip.days[dayIndex]
+  /** A piece's name on the quilt and the next-piece card: a stand-in by its new place's name. */
+  const nameOf = (it: (typeof day.items)[number]) =>
+    it.substituted && !it.dropped ? ((it.placeId && names.get(it.placeId)?.name) || it.title) : it.title
   const isToday = dayIndex === todayIndex
   const next = nextItem(day, isToday, now.minutes)
   // Up to 6 pieces of the day on the quilt; its cut and cloth change every day (lib/quilt).
@@ -171,7 +174,7 @@ export default function Main() {
                   )}
                 </span>
                 <span className="main-screen__label-name" title={it.title}>
-                  {mapTitle(it.title)}
+                  {mapTitle(nameOf(it))}
                 </span>
               </span>
             </div>
@@ -199,7 +202,7 @@ export default function Main() {
             <span>
               {isToday ? '다음 일정' : '이날 첫 일정'} · <b>{formatTime(next.start!)}</b>
             </span>
-            <strong>{next.title}</strong>
+            <strong>{nameOf(next)}</strong>
             {/* What the list below does not say: how long until it starts. */}
             <span>
               {isToday
