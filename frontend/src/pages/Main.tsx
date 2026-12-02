@@ -61,6 +61,16 @@ export default function Main() {
   const stops = day.items.filter((it) => !it.dropped).slice(0, 6)
   const { pieces, height: mapHeight } = quiltLayout(stops.length, `${trip.id}:${day.date}`)
   const dayPatches = trip.patches.filter((p) => p.date === day.date)
+  /** The start first planned for a piece a patch moved (the oldest patch's "before"), or null
+   *  when it starts as planned. */
+  const plannedStart = (it: (typeof day.items)[number]): number | null => {
+    if (!it.patched || it.start == null) return null
+    for (const p of dayPatches) {
+      const c = p.changes.find((x) => x.itemId === it.id && x.before)
+      if (c) return c.before!.start !== it.start ? c.before!.start : null
+    }
+    return null
+  }
   const dayNeeds = needsCheck({ days: [day] }, now.date)
   const dayPhase = isToday ? 'today' : now.date < day.date ? 'upcoming' : 'past'
   const status = (i: number) =>
@@ -239,16 +249,22 @@ export default function Main() {
         <ul>
           {day.items.map((it) => {
             const isNext = it.id === next?.id
+            const planned = it.dropped ? null : plannedStart(it)
             const place = it.dropped ? null : placeLabel(it)
             const map = it.dropped ? null : mapsUrl(it)
             return (
               <li key={it.id} className={it.dropped ? 'main-screen__piece--dropped' : undefined}>
                 <span className={isNext ? 'main-screen__time main-screen__time--next' : 'main-screen__time'}>
                   {it.start != null ? formatTime(it.start) : '--:--'}
-                  {/* Under the time, not at the row's end (2026-12-02): the end is the map pin's,
-                      so the pins line up and the title keeps its width. */}
-                  {isNext && <span className="main-screen__next-tag tp-tagstitch">다음</span>}
-                  {!isNext && it.patched && !it.dropped && <span className="main-screen__patch-tag">패치</span>}
+                  {/* A patched piece shows the time first planned, struck through (2026-12-02):
+                      what changed, not the word "패치". "다음" is gone too: the bold time and the
+                      next-piece card above already say it. */}
+                  {planned != null && (
+                    <s className="main-screen__was">
+                      <span className="sr-only">원래 </span>
+                      {formatTime(planned)}
+                    </s>
+                  )}
                 </span>
                 <img src={itemIcon(it)} alt="" aria-hidden="true" />
                 <span className="main-screen__piece-text">
