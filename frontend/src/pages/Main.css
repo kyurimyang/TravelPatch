@@ -350,9 +350,11 @@
   min-height: 26px;
   padding: 0 var(--space-2);
   box-sizing: border-box;
-  border: 1.5px solid var(--tp-denim-deep);
+  /* No fill of its own (2026-12-02: a white tag stood out of the linen): the row's cloth shows
+     through, a hemp edge and denim text mark it as a link. */
+  border: 1.5px solid var(--tp-hemp);
   border-radius: 999px;
-  background: var(--tp-lace);
+  background: transparent;
   color: var(--tp-denim-deep);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -375,7 +377,8 @@
 
 /* No link: the place in plain text, still before the kind. */
 .main-screen__place--plain {
-  border-color: var(--tp-hemp);
+  border-color: transparent;
+  padding: 0;
   color: var(--color-text);
   font-weight: 500;
 }
