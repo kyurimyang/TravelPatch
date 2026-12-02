@@ -19,6 +19,12 @@ services:
         sync: false
       - key: GOOGLE_PLACES_API_KEY
         sync: false
+      # Real travel minutes (services/routes_client). Off unless ROUTES_TRAVEL_ENABLED is 1: the
+      # Routes API refuses every call until the Google project has a billing account.
+      - key: GOOGLE_ROUTES_API_KEY
+        sync: false
+      - key: ROUTES_TRAVEL_ENABLED
+        sync: false
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY

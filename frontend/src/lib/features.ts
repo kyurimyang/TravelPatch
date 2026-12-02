@@ -1,8 +1,8 @@
 // Switches for finished features that are deliberately not shown yet.
 
 /** The way between two places ("대중교통 약 20분") on the patch cards.
- *  OFF until the times are real: the server only has estimates while Google's matrix method is
- *  unavailable (no billing account, decision 2026-11-25), and an estimate must not be shown as
- *  "the time it takes". To turn on: set this to true AND set ROUTES_TRAVEL_ENABLED=1 on the
- *  server (see backend/app/services/routes_client.py). */
-export const SHOW_LEG_CHIPS = false
+ *  ON (2026-12-02). Each chip says where its minutes come from: Google's real time when the
+ *  server has the Routes API on (ROUTES_TRAVEL_ENABLED=1 + GOOGLE_ROUTES_API_KEY, and a billing
+ *  account on the Google project), otherwise our distance estimate, shown with "· 추정"
+ *  (components/LegChip). A guess is never shown as the time it takes. */
+export const SHOW_LEG_CHIPS = true
