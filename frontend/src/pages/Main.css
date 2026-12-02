@@ -377,10 +377,17 @@
 }
 
 
+/* Pinned just above the tab bar (60px + its 2px seam + the iPhone home bar). */
 .main-screen__cta {
+  position: sticky;
+  bottom: calc(62px + env(safe-area-inset-bottom));
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--page-x));
+  padding: var(--space-3) var(--page-x);
+  background: var(--tp-lace);
 }
 
 .main-screen__cta p {
@@ -405,6 +412,44 @@
 .main-screen__patched {
   margin: 0 0 var(--space-2);
   font-size: var(--text-sm);
+  color: var(--tp-denim-deep);
+}
+
+.main-screen__patched p {
+  margin: 0 0 var(--space-2);
+}
+
+.main-screen__patched ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.main-screen__patched a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1.5px dashed var(--tp-thread-stitch);
+  border-radius: var(--radius-sm);
+  background: var(--tp-lace);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.main-screen__patched a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-screen__patched a b {
+  flex: none;
   color: var(--tp-denim-deep);
 }
 

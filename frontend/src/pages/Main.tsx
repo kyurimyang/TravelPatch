@@ -61,6 +61,8 @@ export default function Main() {
   const stops = day.items.filter((it) => !it.dropped).slice(0, 6)
   const { pieces, height: mapHeight } = quiltLayout(stops.length, `${trip.id}:${day.date}`)
   const dayPatches = trip.patches.filter((p) => p.date === day.date)
+  const dayNeeds = needsCheck({ days: [day] }, now.date)
+  const dayPhase = isToday ? 'today' : now.date < day.date ? 'upcoming' : 'past'
   const status = (i: number) =>
     i === todayIndex ? '오늘' : now.date < trip.days[i].date ? '다가오는 날' : '지난 날'
 
@@ -84,14 +86,6 @@ export default function Main() {
         <h1>{isToday ? '오늘의 원단' : `DAY ${dayIndex + 1}의 원단`}</h1>
       </div>
 
-      {/* Settling places/times can wait past registration (Confirm, 2026-11-23); say what is left. */}
-      {needsCheck(trip, now.date) > 0 && (
-        <Link className="main-screen__todo tp-fabric" to={`/trips/${trip.id}/edit`}>
-          <span>확인 안 한 조각 {needsCheck(trip, now.date)}개</span>
-          <b>일정 확인하기</b>
-        </Link>
-      )}
-
       {isToday && isLate(next, now.minutes) && (
         <HoleAlert
           dayIndex={dayIndex}
@@ -99,6 +93,17 @@ export default function Main() {
           following={day.items.filter((it) => !it.dropped && it.start != null && it.start > next.start!).length}
           now={now.minutes}
         />
+      )}
+
+      {/* Settling places/times can wait past registration (Confirm, 2026-11-23). Only the day on
+          screen is counted: that is the day a patch would be asked for (2026-12-02). */}
+      {dayNeeds > 0 && (
+        <Link className="main-screen__todo tp-fabric" to={`/trips/${trip.id}/edit`} state={{ dayIndex }}>
+          <span>
+            {isToday ? '오늘' : `DAY ${dayIndex + 1}`} 확인 안 한 조각 {dayNeeds}개
+          </span>
+          <b>일정 확인하기</b>
+        </Link>
       )}
 
       <nav className="main-screen__days" aria-label="여행 날짜">
@@ -211,10 +216,25 @@ export default function Main() {
       <section className="main-screen__pieces tp-fabric" aria-label="조각 목록">
         <h2>{isToday ? '오늘의 조각' : '이날의 조각'}</h2>
         {dayPatches.length > 0 && (
-          <p className="main-screen__patched">
-            {/* Against the day as first planned, not the last patch's own rate (lib/kept.ts). */}
-            덧댄 패치 {dayPatches.length}개 · 이날 원래 계획의 {Math.floor(dayKept(trip, day.date) * 100)}%가 남아 있어요
-          </p>
+          <div className="main-screen__patched">
+            <p>
+              {/* Against the day as first planned, not the last patch's own rate (lib/kept.ts). */}
+              덧댄 패치 {dayPatches.length}개 · 이날 원래 계획의 {Math.floor(dayKept(trip, day.date) * 100)}%가 남아 있어요
+            </p>
+            {/* Each patch opens again: what changed, and "실 풀기" (pages/PatchDetail, 2026-12-02). */}
+            <ul>
+              {dayPatches.map((p, pi) => (
+                <li key={p.id}>
+                  <Link to={`/trips/${trip.id}/patches/${p.id}`}>
+                    <span>
+                      패치 {pi + 1} · {p.chips[0] ?? '구멍 난 날'}
+                    </span>
+                    <b>보기</b>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         <ul>
           {day.items.map((it) => {
@@ -255,16 +275,27 @@ export default function Main() {
         </ul>
       </section>
 
-      <div className="main-screen__cta">
-        <Link className="tp-btn-primary tp-denim" to="/recover" state={{ dayIndex }}>
-          일정에 구멍이 났어요
-        </Link>
-        <p>구멍 난 일정은 직접 알려 주세요.</p>
-      </div>
-
+      {/* Before the pinned button, so it is never under it. */}
       <Link className="main-screen__guide" to="/guide">
         이용법 보기
       </Link>
+
+      {/* Pinned above the tab bar (2026-12-02): the one thing to reach mid-trip without scrolling
+          past the quilt and the list. A day before the trip says "try it first"; a day gone by is
+          the record of the trip, nothing to mend. */}
+      {dayPhase !== 'past' && (
+        <div className="main-screen__cta tp-pinked-top">
+          <Link className="tp-btn-primary tp-denim" to="/recover" state={{ dayIndex }}>
+            {dayPhase === 'today' ? '일정에 구멍이 났어요' : '이런 일이 생기면? 미리 해 보기'}
+          </Link>
+          <p>
+            {dayPhase === 'today'
+              ? '구멍 난 일정은 직접 알려 주세요.'
+              : '여행 전에 비·지연 같은 구멍을 미리 덧대 볼 수 있어요.'}
+          </p>
+        </div>
+      )}
+
     </div>
   )
 }

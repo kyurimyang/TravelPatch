@@ -9,10 +9,11 @@ import { applyPatch, patchFrom } from '../lib/patches'
 import { dayKept } from '../lib/kept'
 import type { RecoverySource, RecoveryState } from '../lib/recovery'
 import type { PatchChange } from '../lib/patches'
-import { exitFlow } from '../lib/nav'
+import { exitFlow, loginPath } from '../lib/nav'
 import { ExitLink } from '../components/ExitLink'
 import { formatTime } from '../lib/time'
 import { shiftSentence, timeShift } from '../lib/shift'
+import { useAuth } from '../store/auth'
 import { useTrip } from '../store/trip'
 import './Stitched.css'
 
@@ -32,6 +33,7 @@ export default function Stitched() {
     stitched?: boolean
   } | null
   const { trip, stitch, unstitch } = useTrip()
+  const { user } = useAuth()
   const result = navState?.result
   const date = navState?.plan?.day.date ?? null
   // Only a registered trip is saved; the example trip is a demo and leaves nothing behind.
@@ -154,6 +156,14 @@ export default function Stitched() {
             ? '여행 원단에 박음질해 뒀어요. ‘실 풀기’를 누르면 원래대로 돌아가요.'
             : '예시 여행이라 저장하지 않았어요.'}
         </p>
+        {/* A guest's trip lives on this device only: right after the first patch is when keeping
+            it is worth a sign-in (2026-12-02). After sign-in the store offers to move it in. */}
+        {saves && !user && (
+          <p className="stitched__account">
+            이 여행은 이 기기에만 저장돼요. 다른 기기에서도 보려면{' '}
+            <Link to={loginPath('/')}>로그인</Link>해 주세요.
+          </p>
+        )}
       </div>
 
       <div className="stitched__bar tp-pinked-top">

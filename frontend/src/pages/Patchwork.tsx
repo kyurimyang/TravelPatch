@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { OP_LABEL } from '../components/DiffRow'
 import { CATEGORY_LABEL, categoryIcon } from '../lib/category'
 import { tripKept } from '../lib/kept'
@@ -91,9 +92,12 @@ export default function Patchwork() {
         <ul className="patchwork__patches">
           {t.patches.map((p) => (
             <li key={p.id}>
-              <span className="patchwork__date">{shortDate(p.date)}</span>
-              <span className="patchwork__what">{p.chips.length ? p.chips.join(' · ') : '구멍 난 날'}</span>
-              <span className="patchwork__op">{mainOp(p)}</span>
+              {/* Opens the patch again: what changed, "실 풀기" (pages/PatchDetail). */}
+              <Link className="patchwork__patch" to={`/trips/${t.id}/patches/${p.id}`}>
+                <span className="patchwork__date">{shortDate(p.date)}</span>
+                <span className="patchwork__what">{p.chips.length ? p.chips.join(' · ') : '구멍 난 날'}</span>
+                <span className="patchwork__op">{mainOp(p)}</span>
+              </Link>
             </li>
           ))}
         </ul>

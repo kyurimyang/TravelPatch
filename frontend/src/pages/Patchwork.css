@@ -120,8 +120,11 @@
   list-style: none;
 }
 
-.patchwork__patches li {
+.patchwork__patch {
   display: grid;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
