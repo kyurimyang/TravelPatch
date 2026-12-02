@@ -3,21 +3,15 @@ import { Link } from 'react-router'
 import { HoleAlert, isLate } from '../components/HoleAlert'
 import { CATEGORY_LABEL } from '../lib/category'
 import { itemIcon } from '../lib/placeIcons'
-import { mapsUrl, placeLabel } from '../lib/placeLink'
-import type { Tier } from '../lib/tier'
-import { josaFor } from '../lib/josa'
 import { formatDate, formatTime, tripLength } from '../lib/time'
 import { deviceNow, needsCheck, nextItem } from '../lib/today'
 import { QUILT_WIDTH, bridges, mapTitle, quiltLayout } from '../lib/quilt'
-import { dayKept } from '../lib/kept'
 import { usePlaceNames } from '../lib/usePlaceNames'
 import { useTrip } from '../store/trip'
+import { DayPieces } from '../components/DayPieces'
 import { StateCard } from '../components/StateCard'
 import './Main.css'
 
-
-// Only the two tiers worth saying: "좋음" on most rows read as a rating, not a tier (2026-11-25).
-const TIER_LABEL: Record<Tier, string | null> = { must: '꼭 갈 곳', nice: null, optional: '빼도 괜찮은 곳' }
 
 /** "40분" / "1시간 20분" */
 function span(minutes: number): string {
@@ -75,30 +69,6 @@ export default function Main() {
   // Up to 6 pieces of the day on the quilt; its cut and cloth change every day (lib/quilt).
   const stops = day.items.filter((it) => !it.dropped).slice(0, 6)
   const { pieces, height: mapHeight } = quiltLayout(stops.length, `${trip.id}:${day.date}`)
-  const dayPatches = trip.patches.filter((p) => p.date === day.date)
-  /** The start first planned for a piece a patch moved (the oldest patch's "before"), or null
-   *  when it starts as planned. */
-  /** A piece a patch moved to a nearby place, with that place's id kept (2026-12-02). Older
-   *  patches kept no id: their piece still points at the closed place, so no map for it. */
-  const newPlace = (it: (typeof day.items)[number]) =>
-    !!it.substituted &&
-    dayPatches.some((p) => p.changes.some((c) => c.itemId === it.id && c.op === 'substitute' && c.after?.placeId))
-  /** The place a stand-in replaced: its id, kept in the first substitute change's "before". */
-  const replacedPlace = (it: (typeof day.items)[number]): string | null => {
-    for (const p of dayPatches) {
-      const c = p.changes.find((x) => x.itemId === it.id && x.op === 'substitute' && x.before?.placeId)
-      if (c) return c.before!.placeId ?? null
-    }
-    return null
-  }
-  const plannedStart = (it: (typeof day.items)[number]): number | null => {
-    if (!it.patched || it.start == null) return null
-    for (const p of dayPatches) {
-      const c = p.changes.find((x) => x.itemId === it.id && x.before)
-      if (c) return c.before!.start !== it.start ? c.before!.start : null
-    }
-    return null
-  }
   const dayNeeds = needsCheck({ days: [day] }, now.date)
   const dayPhase = isToday ? 'today' : now.date < day.date ? 'upcoming' : 'past'
   const status = (i: number) =>
@@ -251,101 +221,7 @@ export default function Main() {
         </section>
       )}
 
-      <section className="main-screen__pieces tp-fabric" aria-label="조각 목록">
-        <h2>{isToday ? '오늘의 조각' : '이날의 조각'}</h2>
-        {dayPatches.length > 0 && (
-          <div className="main-screen__patched">
-            <p>
-              {/* Against the day as first planned, not the last patch's own rate (lib/kept.ts). */}
-              덧댄 패치 {dayPatches.length}개 · 이날 원래 계획의 {Math.floor(dayKept(trip, day.date) * 100)}%가 남아 있어요
-            </p>
-            {/* Each patch opens again: what changed, and "실 풀기" (pages/PatchDetail, 2026-12-02). */}
-            <ul>
-              {dayPatches.map((p, pi) => (
-                <li key={p.id}>
-                  <Link to={`/trips/${trip.id}/patches/${p.id}`}>
-                    <span>
-                      패치 {pi + 1} · {p.chips[0] ?? '구멍 난 날'}
-                    </span>
-                    <b>보기</b>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <ul>
-          {day.items.map((it) => {
-            const isNext = it.id === next?.id
-            const planned = it.dropped ? null : plannedStart(it)
-            // Where the piece is: Google's name while on screen, else the user's own words.
-            const swapped = !!it.substituted && !it.dropped
-            const google = it.placeId ? names.get(it.placeId)?.name : undefined
-            const place = it.dropped ? null : swapped ? null : (google ?? placeLabel(it))
-            // A stand-in: the new place (when its id was kept) and the one it replaced.
-            const newName = swapped && newPlace(it) ? (google ?? '근처 다른 곳') : swapped ? '근처 다른 곳' : null
-            const oldId = swapped ? replacedPlace(it) : null
-            const oldName = swapped ? ((oldId && names.get(oldId)?.name) || it.placeQuery?.trim() || null) : null
-            const map = it.dropped
-              ? null
-              : swapped
-                ? newPlace(it)
-                  ? mapsUrl({ title: newName ?? '근처 다른 곳', placeQuery: null, placeId: it.placeId })
-                  : null
-                : mapsUrl({ ...it, placeQuery: google ?? it.placeQuery })
-            return (
-              <li key={it.id} className={it.dropped ? 'main-screen__piece--dropped' : undefined}>
-                <span className={isNext ? 'main-screen__time main-screen__time--next' : 'main-screen__time'}>
-                  {it.start != null ? formatTime(it.start) : '--:--'}
-                  {/* A patched piece shows the time first planned, struck through (2026-12-02):
-                      what changed, not the word "패치". "다음" is gone too: the bold time and the
-                      next-piece card above already say it. */}
-                  {planned != null && (
-                    <s className="main-screen__was">
-                      <span className="sr-only">원래 </span>
-                      {formatTime(planned)}
-                    </s>
-                  )}
-                </span>
-                <img src={itemIcon(it)} alt="" aria-hidden="true" />
-                <span className="main-screen__piece-text">
-                  <b>{it.dropped ? <s>{it.title}</s> : it.title}</b>
-                  {/* One quiet line under the title: where (when it says more than the title), then
-                      what kind. The map is its own button at the row's end, not more text here. */}
-                  <span className="main-screen__meta">
-                    {place && <span className="main-screen__place">{place}</span>}
-                    {newName && <span className="main-screen__swap">{newName}
-                        {josaFor(newName, '으로/로')} 바꿨어요</span>}
-                    {it.dropped
-                      ? '패치로 뺐어요'
-                      : [CATEGORY_LABEL[it.category], TIER_LABEL[it.tier]].filter(Boolean).join(' · ')}
-                  </span>
-                  {/* What the patch replaced, so the change is read without opening the patch. */}
-                  {swapped && (
-                    <span className="main-screen__from">
-                      원래 <s>{oldName ?? '가려던 곳'}</s>
-                    </span>
-                  )}
-                </span>
-                {map && (
-                  <a
-                    className="main-screen__map-btn"
-                    href={map}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${newName ?? place ?? it.title} Google 지도에서 열기`}
-                  >
-                    <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18">
-                      <path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15Z" />
-                      <circle cx="8" cy="6.5" r="1.8" />
-                    </svg>
-                  </a>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      <DayPieces key={day.date} trip={trip} day={day} isToday={isToday} nextId={next?.id ?? null} names={names} />
 
       {/* Before the pinned button, so it is never under it. */}
       <Link className="main-screen__guide" to="/guide">

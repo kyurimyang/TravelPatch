@@ -1,0 +1,245 @@
+.day-pieces {
+  padding: var(--space-4);
+  border: 1px solid var(--tp-hemp);
+  border-radius: var(--radius-md);
+  background: var(--tp-linen);
+}
+
+.day-pieces h2 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+.day-pieces__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-pieces__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px dashed var(--tp-hemp);
+}
+
+.day-pieces__row:last-child {
+  border-bottom: 0;
+}
+
+.day-pieces__row img {
+  flex: none;
+  width: 46px;
+  height: 46px;
+}
+
+.day-pieces__time {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 48px;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* The time first planned, under the new one: smaller, struck through. */
+.day-pieces__was {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.day-pieces__time--next {
+  font-weight: 600;
+  color: var(--tp-indigo);
+}
+
+.day-pieces__text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.day-pieces__text b {
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* The line under the title: the place (darker), then the kind of piece. */
+.day-pieces__meta {
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  /* Up to two lines: Google's names run long ("테라로사 커피공장 강릉본점"). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* A stand-in: the new place reads first, in denim, as the change. */
+.day-pieces__swap {
+  color: var(--tp-denim-deep);
+  font-weight: 700;
+}
+
+.day-pieces__swap::after {
+  content: ' · ';
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+/* ...and the place it replaced, under it, struck through. */
+.day-pieces__from {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.day-pieces__place {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.day-pieces__place::after {
+  content: ' · ';
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+/* Google Maps for the piece (2026-11-28): a round pin at the row's end, apart from the text. */
+.day-pieces__map {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--tp-denim-deep);
+}
+
+.day-pieces__map svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.day-pieces__map:hover,
+.day-pieces__map:focus-visible {
+  background: var(--tp-hemp);
+}
+
+/* A row the shown tab's patch changed: a running stitch around it (patchwork, CLAUDE.md 8). */
+.day-pieces__row--changed {
+  margin: var(--space-1) calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border: 2px dashed var(--tp-thread-stitch);
+  border-radius: var(--radius-sm);
+  background: var(--tp-lace);
+}
+
+.day-pieces__row--changed + .day-pieces__row,
+.day-pieces__row:has(+ .day-pieces__row--changed) {
+  border-bottom: 0;
+}
+
+/* 원래 계획 / 패치 1 / 지금: one line of tags, sideways when they no longer fit. */
+.day-pieces__tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4)) var(--space-2);
+  padding: 2px var(--space-4) var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.day-pieces__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.day-pieces__tabs button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1.5px solid var(--tp-hemp);
+  border-radius: 999px;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.day-pieces__tabs button[aria-selected='true'] {
+  border-color: var(--tp-indigo);
+  background: var(--tp-indigo);
+  color: #fff;
+}
+
+.day-pieces__summary {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--tp-denim-deep);
+}
+
+/* On an earlier version: say so, and the way back to the day as it stands. */
+.day-pieces__past {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--tp-hemp);
+  font-size: var(--text-sm);
+}
+
+.day-pieces__past button,
+.day-pieces__detail {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tp-denim-deep);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.day-pieces__detail {
+  display: inline-flex;
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+/* Left out by a patch: folded away, struck through when opened. */
+.day-pieces__dropped {
+  margin-top: var(--space-2);
+  border-top: 1px dashed var(--tp-hemp);
+}
+
+.day-pieces__dropped summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.day-pieces__dropped .day-pieces__row {
+  opacity: 0.6;
+}
