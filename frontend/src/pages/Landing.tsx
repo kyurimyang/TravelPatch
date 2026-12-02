@@ -183,7 +183,7 @@ export default function Landing() {
               onPick={(option, title) => setHotel({ option, title })}
             />
             <span>
-              하루가 숙소에서 시작하고, 일정이 깨져도 숙소로 돌아올 시간은
+              하루가 숙소에서 시작하고, 일정에 구멍이 나도 숙소로 돌아올 시간은
               지켜요.
             </span>
           </div>
@@ -294,10 +294,6 @@ export default function Landing() {
           disabled={!canSubmit}
         >
           {busy ? "재단하고 있어요…" : "원단 재단하기"}
-        </button>
-        {/* "enter one by one" mode is not in the MVP screen list; shown disabled until decided. */}
-        <button type="button" className="tp-btn-quiet" disabled>
-          일정 없이 하나씩 직접 입력할게요
         </button>
       </form>
     </div>

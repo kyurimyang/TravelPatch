@@ -25,7 +25,8 @@ export default function TripList() {
 
   function open(id: string) {
     selectTrip(id)
-    navigate('/')
+    // `picked`: a trip that is over is shown on "/" only when opened from here (pages/Home).
+    navigate('/', { state: { picked: true } })
   }
 
   // A trip is a boarding pass (2026-11-24, like the logo): the main part says where and when,

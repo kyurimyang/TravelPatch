@@ -163,13 +163,16 @@ export default function Confirm() {
   // Locked days are not counted: there is nothing to settle on them.
   const totalNeeds =
     trip.days.reduce((n, d) => n + (lockOf(d.date) ? 0 : needs(d.items)), 0) + (askDeparture ? 1 : 0)
-  function pick(item: TripItem, place: PlaceOption) {
+  function pick(item: TripItem, place: PlaceOption, query?: string) {
     // The user chose it themselves: no "far from the hotel" second look. Picking for an item
     // that shared another's place makes it its own; items sharing this one's place follow it.
     const chosen = { ...place, far: null }
     const followers = day!.items.filter((x) => x.placeFrom?.id === item.id && x.placeId === item.placeId)
     setChoice((c) => ({ ...c, [item.id]: chosen, ...Object.fromEntries(followers.map((x) => [x.id, chosen])) }))
-    updateItem(item.id, { placeId: place.place_id, placeFrom: null })
+    // The words the user searched with are theirs to keep (Google's name is not): the day list
+    // shows them as the place (lib/placeLink, 2026-11-28).
+    const words = query?.trim()
+    updateItem(item.id, { placeId: place.place_id, placeFrom: null, ...(words ? { placeQuery: words } : {}) })
     for (const x of followers) updateItem(x.id, { placeId: place.place_id })
     setOpen(null)
   }
@@ -286,7 +289,7 @@ export default function Confirm() {
             city={trip!.city}
             placeholder="다른 이름으로 찾기"
             picked={null}
-            onPick={(o) => pick(it, o)}
+            onPick={(o, q) => pick(it, o, q)}
           />
         </div>
       )
@@ -364,7 +367,7 @@ export default function Confirm() {
         <div className="confirm__deadline tp-fabric">
           <label htmlFor="deadline">
             <b>숙소로 돌아올 시각</b>
-            <span>{trip.hotel?.title ?? '숙소'} · 일정이 깨져도 이 시각은 지켜요</span>
+            <span>{trip.hotel?.title ?? '숙소'} · 일정에 구멍이 나도 이 시각은 지켜요</span>
           </label>
           <input
             id="deadline"

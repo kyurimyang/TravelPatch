@@ -31,6 +31,10 @@ DETAIL_FIELDS = "id,location,timeZone,regularOpeningHours.periods,types"
 # daily Place Details quota is no longer spent on substitutes (live test: HTTP 429 after ~10
 # searches). The plain search (users picking a place) stays on SEARCH_FIELDS.
 SEARCH_WITH_HOURS_FIELDS = SEARCH_FIELDS + ",places.timeZone,places.regularOpeningHours.periods"
+# A place's name for the screen (decision 2026-12-02): the trip keeps only place ids, so the day
+# list asks for the names when it is shown and keeps them for that visit only (Google: store the
+# id, fetch fresh details when the user looks at the place).
+NAME_FIELDS = "id,displayName,shortFormattedAddress"
 
 
 class PlacesError(RuntimeError):
@@ -171,6 +175,13 @@ class GooglePlacesClient:
 
     def details(self, place_id: str) -> PlaceDetails:
         return _details(self._call("GET", f"{BASE_URL}/places/{place_id}", DETAIL_FIELDS))
+
+    def name(self, place_id: str, language: str = "ko") -> tuple[str, str | None]:
+        """(name, short address) of a place, fresh from Google; never stored."""
+        data = self._call(
+            "GET", f"{BASE_URL}/places/{place_id}", NAME_FIELDS, params={"languageCode": language}
+        )
+        return (data.get("displayName") or {}).get("text", ""), data.get("shortFormattedAddress")
 
 
 def _candidate(p: dict[str, Any]) -> PlaceCandidate:

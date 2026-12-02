@@ -3,18 +3,15 @@ import { Link } from 'react-router'
 import { HoleAlert, isLate } from '../components/HoleAlert'
 import { CATEGORY_LABEL } from '../lib/category'
 import { itemIcon } from '../lib/placeIcons'
-import type { Tier } from '../lib/tier'
 import { formatDate, formatTime, tripLength } from '../lib/time'
 import { deviceNow, needsCheck, nextItem } from '../lib/today'
 import { QUILT_WIDTH, bridges, mapTitle, quiltLayout } from '../lib/quilt'
-import { dayKept } from '../lib/kept'
+import { usePlaceNames } from '../lib/usePlaceNames'
 import { useTrip } from '../store/trip'
+import { DayPieces } from '../components/DayPieces'
 import { StateCard } from '../components/StateCard'
 import './Main.css'
 
-
-// Only the two tiers worth saying: "좋음" on most rows read as a rating, not a tier (2026-11-25).
-const TIER_LABEL: Record<Tier, string | null> = { must: '꼭 갈 곳', nice: null, optional: '빼도 괜찮은 곳' }
 
 /** "40분" / "1시간 20분" */
 function span(minutes: number): string {
@@ -28,6 +25,19 @@ export default function Main() {
   const [now] = useState(deviceNow)
   const todayIndex = trip ? trip.days.findIndex((d) => d.date === now.date) : -1
   const [dayIndex, setDayIndex] = useState(Math.max(0, todayIndex))
+  // Google names of the day's places and of the places its patches replaced (2026-12-02): the
+  // trip keeps ids only (terms), so the names are asked for while the day is on screen.
+  const shownDate = trip?.days[dayIndex]?.date
+  const names = usePlaceNames(
+    trip && shownDate
+      ? [
+          ...trip.days[dayIndex].items.flatMap((it) => (it.placeId && !it.dropped ? [it.placeId] : [])),
+          ...trip.patches
+            .filter((p) => p.date === shownDate)
+            .flatMap((p) => p.changes.flatMap((c) => (c.op === 'substitute' && c.before?.placeId ? [c.before.placeId] : []))),
+        ]
+      : [],
+  )
 
   if (!trip || trip.days.length === 0) {
     return (
@@ -59,7 +69,8 @@ export default function Main() {
   // Up to 6 pieces of the day on the quilt; its cut and cloth change every day (lib/quilt).
   const stops = day.items.filter((it) => !it.dropped).slice(0, 6)
   const { pieces, height: mapHeight } = quiltLayout(stops.length, `${trip.id}:${day.date}`)
-  const dayPatches = trip.patches.filter((p) => p.date === day.date)
+  const dayNeeds = needsCheck({ days: [day] }, now.date)
+  const dayPhase = isToday ? 'today' : now.date < day.date ? 'upcoming' : 'past'
   const status = (i: number) =>
     i === todayIndex ? '오늘' : now.date < trip.days[i].date ? '다가오는 날' : '지난 날'
 
@@ -83,14 +94,6 @@ export default function Main() {
         <h1>{isToday ? '오늘의 원단' : `DAY ${dayIndex + 1}의 원단`}</h1>
       </div>
 
-      {/* Settling places/times can wait past registration (Confirm, 2026-11-23); say what is left. */}
-      {needsCheck(trip, now.date) > 0 && (
-        <Link className="main-screen__todo tp-fabric" to={`/trips/${trip.id}/edit`}>
-          <span>확인 안 한 조각 {needsCheck(trip, now.date)}개</span>
-          <b>일정 확인하기</b>
-        </Link>
-      )}
-
       {isToday && isLate(next, now.minutes) && (
         <HoleAlert
           dayIndex={dayIndex}
@@ -98,6 +101,17 @@ export default function Main() {
           following={day.items.filter((it) => !it.dropped && it.start != null && it.start > next.start!).length}
           now={now.minutes}
         />
+      )}
+
+      {/* Settling places/times can wait past registration (Confirm, 2026-11-23). Only the day on
+          screen is counted: that is the day a patch would be asked for (2026-12-02). */}
+      {dayNeeds > 0 && (
+        <Link className="main-screen__todo tp-fabric" to={`/trips/${trip.id}/edit`} state={{ dayIndex }}>
+          <span>
+            {isToday ? '오늘' : `DAY ${dayIndex + 1}`} 확인 안 한 조각 {dayNeeds}개
+          </span>
+          <b>일정 확인하기</b>
+        </Link>
       )}
 
       <nav className="main-screen__days" aria-label="여행 날짜">
@@ -207,49 +221,29 @@ export default function Main() {
         </section>
       )}
 
-      <section className="main-screen__pieces tp-fabric" aria-label="조각 목록">
-        <h2>{isToday ? '오늘의 조각' : '이날의 조각'}</h2>
-        {dayPatches.length > 0 && (
-          <p className="main-screen__patched">
-            {/* Against the day as first planned, not the last patch's own rate (lib/kept.ts). */}
-            덧댄 패치 {dayPatches.length}개 · 이날 원래 계획의 {Math.floor(dayKept(trip, day.date) * 100)}%가 남아 있어요
-          </p>
-        )}
-        <ul>
-          {day.items.map((it) => {
-            const isNext = it.id === next?.id
-            return (
-              <li key={it.id} className={it.dropped ? 'main-screen__piece--dropped' : undefined}>
-                <span className={isNext ? 'main-screen__time main-screen__time--next' : 'main-screen__time'}>
-                  {it.start != null ? formatTime(it.start) : '--:--'}
-                </span>
-                <img src={itemIcon(it)} alt="" aria-hidden="true" />
-                <span className="main-screen__piece-text">
-                  <b>{it.dropped ? <s>{it.title}</s> : it.title}</b>
-                  <span>
-                    {it.dropped
-                      ? '패치로 뺐어요'
-                      : [CATEGORY_LABEL[it.category], TIER_LABEL[it.tier], it.substituted && '근처 다른 곳'].filter(Boolean).join(' · ')}
-                  </span>
-                </span>
-                {isNext && <span className="main-screen__next-tag tp-tagstitch">다음</span>}
-                {!isNext && it.patched && !it.dropped && <span className="main-screen__patch-tag">패치</span>}
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      <DayPieces key={day.date} trip={trip} day={day} isToday={isToday} nextId={next?.id ?? null} names={names} />
 
-      <div className="main-screen__cta">
-        <Link className="tp-btn-primary tp-denim" to="/recover" state={{ dayIndex }}>
-          일정이 깨졌어요
-        </Link>
-        <p>깨진 일정은 직접 알려 주세요.</p>
-      </div>
-
+      {/* Before the pinned button, so it is never under it. */}
       <Link className="main-screen__guide" to="/guide">
         이용법 보기
       </Link>
+
+      {/* Pinned above the tab bar (2026-12-02): the one thing to reach mid-trip without scrolling
+          past the quilt and the list. A day ahead mends a hole known in advance (stitching saves it); a day gone by is
+          the record of the trip, nothing to mend. */}
+      {dayPhase !== 'past' && (
+        <div className="main-screen__cta tp-pinked-top">
+          <Link className="tp-btn-primary tp-denim" to="/recover" state={{ dayIndex }}>
+            {dayPhase === 'today' ? '일정에 구멍이 났어요' : '구멍 미리 덧대기'}
+          </Link>
+          <p>
+            {dayPhase === 'today'
+              ? '구멍 난 일정은 직접 알려 주세요.'
+              : '예약 변경처럼 미리 안 구멍을 덧대 둬요. 박음질하면 일정에 반영돼요.'}
+          </p>
+        </div>
+      )}
+
     </div>
   )
 }

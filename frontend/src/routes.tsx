@@ -15,6 +15,7 @@ import Legal from './pages/Legal'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
 import NoPatch from './pages/NoPatch'
+import PatchDetail from './pages/PatchDetail'
 import Patchwork from './pages/Patchwork'
 import Recover from './pages/Recover'
 import Settings from './pages/Settings'
@@ -43,6 +44,7 @@ export default function AppRoutes() {
           <Route path="new/grade" element={<Grade />} />
           <Route path="trips/:id/edit" element={<Confirm />} />
           <Route path="trips/:id/grade" element={<Grade />} />
+          <Route path="trips/:id/patches/:patchId" element={<PatchDetail />} />
           <Route path="recover" element={<Recover />} />
           <Route path="recover/patch" element={<DiffView />} />
           <Route path="recover/blocked" element={<NoPatch />} />

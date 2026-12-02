@@ -1,18 +1,19 @@
 import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import type { BuiltPlan, DisruptionEvent, RecoveryResult } from '../api/types'
-import delayPatch from '../assets/patches/hole-delay.svg'
 import { OP_LABEL } from '../components/DiffRow'
 import { DEFAULT_ICON, iconsById } from '../lib/placeIcons'
+import { holeArt } from '../lib/holeArt'
 import { strategyLabel } from '../lib/strategy'
 import { applyPatch, patchFrom } from '../lib/patches'
 import { dayKept } from '../lib/kept'
 import type { RecoverySource, RecoveryState } from '../lib/recovery'
 import type { PatchChange } from '../lib/patches'
-import { exitFlow } from '../lib/nav'
+import { exitFlow, loginPath } from '../lib/nav'
 import { ExitLink } from '../components/ExitLink'
 import { formatTime } from '../lib/time'
 import { shiftSentence, timeShift } from '../lib/shift'
+import { useAuth } from '../store/auth'
 import { useTrip } from '../store/trip'
 import './Stitched.css'
 
@@ -26,12 +27,14 @@ export default function Stitched() {
     eventType?: DisruptionEvent['type']
     patchId?: string
     titles?: Record<string, string>
+    substitutePlaces?: Record<string, string>
     back?: RecoveryState
     added?: PatchChange['added'] | null
     /** Set on this history entry once its patch is stitched: coming back does not stitch again. */
     stitched?: boolean
   } | null
   const { trip, stitch, unstitch } = useTrip()
+  const { user } = useAuth()
   const result = navState?.result
   const date = navState?.plan?.day.date ?? null
   // Only a registered trip is saved; the example trip is a demo and leaves nothing behind.
@@ -41,7 +44,7 @@ export default function Stitched() {
   // entry is then marked: after "패치 풀고 고치기", browser forward must not put the patch back.
   useEffect(() => {
     if (!saves || !result || navState?.stitched) return
-    stitch(patchFrom(navState!.patchId!, date!, result, navState?.chips ?? [], new Date().toISOString(), navState?.eventType ?? null, navState?.added ?? null))
+    stitch(patchFrom(navState!.patchId!, date!, result, navState?.chips ?? [], new Date().toISOString(), navState?.eventType ?? null, navState?.added ?? null, navState?.substitutePlaces ?? {}))
     navigate('.', { replace: true, state: { ...navState, stitched: true } })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -77,7 +80,7 @@ export default function Stitched() {
   // the patch's own rate, which leaves out the places already visited and earlier patches.
   // Computed with the patch applied here, so the number is right before the stitch effect runs.
   const withPatch =
-    saves && trip ? applyPatch(trip, patchFrom(navState!.patchId!, date!, result, [], '', null, navState?.added ?? null)) : null
+    saves && trip ? applyPatch(trip, patchFrom(navState!.patchId!, date!, result, [], '', null, navState?.added ?? null, navState?.substitutePlaces ?? {})) : null
   const rate = Math.floor((withPatch ? dayKept(withPatch, date!) : result.preservation_rate) * 100)
   const dropped = result.changes.filter((c) => c.op === 'drop').length
   const changed = result.changes.filter((c) => c.op !== 'keep' && c.op !== 'drop').length
@@ -91,7 +94,7 @@ export default function Stitched() {
 
       <div className="stitched__body">
         <div className="stitched__hero">
-          <img src={delayPatch} alt="" aria-hidden="true" />
+          <img src={holeArt(navState?.eventType)} alt="" aria-hidden="true" />
           {/* Round down, same as everywhere else: a plan that changed something must not read 100%. */}
           {/* "100%" alone reads as "nothing changed": a day pushed back says so instead. */}
           {rate === 100 && shift ? (
@@ -154,15 +157,30 @@ export default function Stitched() {
             ? '여행 원단에 박음질해 뒀어요. ‘실 풀기’를 누르면 원래대로 돌아가요.'
             : '예시 여행이라 저장하지 않았어요.'}
         </p>
+        {/* A guest's trip lives on this device only: right after the first patch is when keeping
+            it is worth a sign-in (2026-12-02). After sign-in the store offers to move it in. */}
+        {saves && !user && (
+          <p className="stitched__account">
+            이 여행은 이 기기에만 저장돼요. 다른 기기에서도 보려면{' '}
+            <Link to={loginPath('/')}>로그인</Link>해 주세요.
+          </p>
+        )}
       </div>
 
       <div className="stitched__bar tp-pinked-top">
         <button type="button" className="stitched__undo" onClick={undo}>
           실 풀기
         </button>
-        <ExitLink flow="recover" className="tp-btn-primary tp-denim">
-          오늘 일정으로
-        </ExitLink>
+        {navState?.source === 'sample' ? (
+          // The example just showed what a patch does: the next step is the user's own trip.
+          <Link className="tp-btn-primary tp-denim" to="/new" replace>
+            내 여행으로 해 보기
+          </Link>
+        ) : (
+          <ExitLink flow="recover" className="tp-btn-primary tp-denim">
+            오늘 일정으로
+          </ExitLink>
+        )}
       </div>
     </div>
   )

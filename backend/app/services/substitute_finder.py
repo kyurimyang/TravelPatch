@@ -128,6 +128,7 @@ def build_substitutes(
                 close_at=hours.close_at if known else None,
                 penalty=round(min(PENALTY_MAX, PENALTY_BASE + PENALTY_PER_KM * km), 2),
                 outdoor=place_outdoor(hit.types),
+                place_id=hit.place_id,
             )
         )
     return Found(tuple(subs), frozenset(unknown), tuple(sorted(skipped.items())))

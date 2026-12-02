@@ -163,12 +163,9 @@ def build_plan(
             for a in activities
             if a.planned_start < ready_at + minutes[frozenset((START_ID, a.id))]
         ]
-    if req.departure is not None:
-        warnings += [
-            PlanWarning(code="AFTER_DEPARTURE", activity_id=a.id)
-            for a in activities
-            if a.planned_end + minutes[frozenset((a.id, HOTEL_ID))] > req.deadline
-        ]
+    late = [a for a in activities if a.planned_end + minutes[frozenset((a.id, HOTEL_ID))] > req.deadline]
+    code = "AFTER_DEPARTURE" if req.departure is not None else "AFTER_DEADLINE"
+    warnings += [PlanWarning(code=code, activity_id=a.id) for a in late]
 
     day = Day(
         id=req.date.isoformat(),

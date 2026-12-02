@@ -26,6 +26,7 @@ class FakePlaces:
         return self.answer
 
     def details(self, place_id: str) -> PlaceDetails:
+        self.detail_calls = getattr(self, "detail_calls", 0) + 1
         if isinstance(self.hotel, Exception):
             raise self.hotel
         return self.hotel
@@ -116,3 +117,15 @@ def test_hotel_lookup_failure_still_searches_without_bias():
 def test_google_failure_is_a_bad_gateway():
     res, _ = _get({"q": "시부야"}, PlacesError("Places returned HTTP 429: quota"))
     assert res.status_code == 502
+
+
+def test_the_hotel_is_looked_up_once_for_a_whole_trip_of_searches():
+    """2026-11-28: every line of a trip asked Google for the same hotel (26 Place Details calls
+    for one Busan registration) and the daily limit ran out. Now the coordinates are cached."""
+    fake = FakePlaces([YOKOCHO])
+    app.dependency_overrides[get_places_client] = lambda: fake
+    client = TestClient(app)
+    for q in ("이치란", "요코초", "스카이"):
+        assert client.get("/places/search", params={"q": q, "near": "hotel"}).status_code == 200
+    assert fake.detail_calls == 1
+    assert fake.nears == [(HOTEL.lat, HOTEL.lng)] * 3

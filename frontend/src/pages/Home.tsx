@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router'
 import TabBar from '../layout/TabBar'
 import TabLayout from '../layout/TabLayout'
-import { deviceNow, pickTrip } from '../lib/today'
+import { StateCard } from '../components/StateCard'
+import { deviceNow, pickTrip, tripPhase } from '../lib/today'
 import { useAuth } from '../store/auth'
 import { useTrip } from '../store/trip'
 import Intro from './Intro'
@@ -18,7 +20,13 @@ import Main from './Main'
 export default function Home() {
   const { ready, user } = useAuth()
   const { trip, trips, sync, selectTrip } = useTrip()
-  const pick = trip ? null : pickTrip(trips, deviceNow().date)
+  const today = deviceNow().date
+  // "오늘" is for a trip being travelled or coming (2026-12-02): one that is over stays here only
+  // when the user opened it from the trip list (`picked`); otherwise the next live trip opens.
+  const picked = (useLocation().state as { picked?: boolean } | null)?.picked === true
+  const live = trips.filter((t) => tripPhase(t, today) !== 'past')
+  const over = !!trip && tripPhase(trip, today) === 'past' && !picked
+  const pick = trip && !over ? null : pickTrip(live, today)
   const pickId = pick?.id ?? null
   // Once per picked id: selectTrip is a new function every render.
   useEffect(() => {
@@ -26,7 +34,7 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickId])
 
-  const deciding = !trip && (!ready || sync.kind === 'loading' || pick !== null)
+  const deciding = (!trip || over) && (!ready || sync.kind === 'loading' || pick !== null)
   if (deciding) {
     return (
       <TabLayout>
@@ -35,6 +43,34 @@ export default function Home() {
           <div className="main-screen__skeleton main-screen__skeleton--map" />
           <div className="main-screen__skeleton main-screen__skeleton--row" />
           <div className="main-screen__skeleton main-screen__skeleton--row" />
+        </div>
+      </TabLayout>
+    )
+  }
+  // Trips, but all of them over: no old day on "오늘"; the record is in the trip list.
+  if (trips.length > 0 && live.length === 0 && (!trip || over)) {
+    return (
+      <TabLayout>
+        <div className="main-screen">
+          <div className="main-screen__head">
+            <h1>오늘의 원단</h1>
+          </div>
+          <StateCard
+            kind="empty"
+            title="지금 짜고 있는 여행이 없어요"
+            actions={
+              <>
+                <Link className="tp-btn-primary tp-denim" to="/new">
+                  새 여행 등록하기
+                </Link>
+                <Link className="tp-btn-quiet" to="/trips">
+                  지난 여행 보기
+                </Link>
+              </>
+            }
+          >
+            <p>다녀온 여행은 여행 원단과 패치 모음에 남아 있어요.</p>
+          </StateCard>
         </div>
       </TabLayout>
     )

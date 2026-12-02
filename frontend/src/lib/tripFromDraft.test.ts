@@ -93,6 +93,16 @@ describe('tripFromDraft day bounds', () => {
     expect(trip.endDeadline).toBe(1320)
   })
 
+  it('keeps the default when only some days write an end (one check-in day is not every day)', () => {
+    const trip = tripFromDraft({ days: [day([item('a')], { end_time: 17 * 60 }), day([item('b')])] }, meta)
+    expect(trip.endDeadline).toBe(DEFAULT_END_DEADLINE)
+  })
+
+  it('keeps the default when the written end comes before a planned piece', () => {
+    const trip = tripFromDraft({ days: [day([item('a', { start: 20 * 60, end: 21 * 60 })], { end_time: 17 * 60 })] }, meta)
+    expect(trip.endDeadline).toBe(DEFAULT_END_DEADLINE)
+  })
+
   it('keeps the default when the days disagree', () => {
     const trip = tripFromDraft({ days: [day([item('a')], { end_time: 1320 }), day([item('b')], { end_time: 1260 })] }, meta)
     expect(trip.endDeadline).toBe(DEFAULT_END_DEADLINE)

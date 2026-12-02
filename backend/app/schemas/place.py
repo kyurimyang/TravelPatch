@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Place(BaseModel):
@@ -30,6 +30,29 @@ class PlaceOption(BaseModel):
     address: str | None
     # More than FAR_KM from the hotel: likely the wrong branch or town. None = no hotel to compare.
     far: bool | None = None
+
+
+class PlaceName(BaseModel):
+    """A place's name and short address for the screen, fetched when shown and never stored."""
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    address: str | None = None
+
+
+class PlaceNamesRequest(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    # A day's pieces and the places their patches replaced: a handful, never a whole trip.
+    ids: tuple[str, ...] = Field(min_length=1, max_length=20)
+
+
+class PlaceNamesResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    # By place id. An id Google could not answer for is left out: the screen keeps its fallback.
+    names: dict[str, PlaceName]
 
 
 class PlaceSearchResponse(BaseModel):

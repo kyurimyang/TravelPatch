@@ -159,6 +159,16 @@
   color: var(--color-text-muted);
 }
 
+.stitched__account {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px dashed var(--tp-copper);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  text-align: center;
+}
+
 .stitched__bar {
   position: sticky;
   bottom: 0;

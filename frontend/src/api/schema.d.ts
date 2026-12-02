@@ -879,7 +879,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "CLOSED_THAT_DAY" | "BEFORE_ARRIVAL" | "AFTER_DEPARTURE";
+            code: "CLOSED_THAT_DAY" | "BEFORE_ARRIVAL" | "AFTER_DEPARTURE" | "AFTER_DEADLINE";
             /** Activity Id */
             activity_id: string;
         };
@@ -1208,6 +1208,8 @@ export interface components {
             penalty: number;
             /** Outdoor */
             outdoor?: boolean | null;
+            /** Place Id */
+            place_id?: string | null;
         };
         /**
          * Tier

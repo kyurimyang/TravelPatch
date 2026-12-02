@@ -65,6 +65,7 @@ const WARNING_TEXT: Record<string, string> = {
   CLOSED_THAT_DAY: '이날은 쉬는 날로 나와요. 그대로 둘지 확인해 주세요.',
   BEFORE_ARRIVAL: '도착 후 공항에서 가기엔 시작이 너무 일러요.',
   AFTER_DEPARTURE: '출국 시각에 맞추기엔 너무 늦게 끝나요.',
+  AFTER_DEADLINE: '숙소로 돌아올 시각보다 늦게 끝나요.',
 }
 
 /** Default "now": the phone's clock on the day being travelled; on an arrival day, when the
@@ -276,7 +277,20 @@ export default function Recover() {
 
         {plan.warnings.length > 0 && (
           <section className="recover__warn" role="note">
-            {plan.warnings.map((w) =>
+            {/* The plan is already late for the hotel before any hole (2026-12-02): say it first,
+                or the patch "fixes" the whole day for it and reads as nonsense. */}
+            {plan.warnings.some((w) => w.code === 'AFTER_DEADLINE') && trip && source === 'trip' && (
+              <p className="recover__warn-row">
+                <span>
+                  원래 일정이 숙소로 돌아올 시각({formatTime(trip.endDeadline)})보다 늦게 끝나요. 이대로 패치를 찾으면
+                  하루 전체가 앞당겨질 수 있어요.
+                </span>
+                <Link to={`/trips/${trip.id}/edit`} state={{ dayIndex }}>
+                  시각 고치기
+                </Link>
+              </p>
+            )}
+            {plan.warnings.filter((w) => w.code !== 'AFTER_DEADLINE').map((w) =>
               w.code === 'CLOSED_THAT_DAY' ? (
                 <p key={`${w.code}-${w.activity_id}`} className="recover__warn-row">
                   <span>

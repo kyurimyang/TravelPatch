@@ -22,7 +22,7 @@ export default function Intro() {
         <div className="landing__logo">
           <img src={logo} alt="TravelPatch" />
         </div>
-        <p className="landing__tag">깨진 일정, 덧대어 고쳐요</p>
+        <p className="landing__tag">구멍 난 일정, 덧대어 고쳐요</p>
         <p className="landing__lead">
           처음부터 다시 짜지 않아요. 원래 계획에서 꼭 바꿔야 할 곳만 골라 덧대어 고치고, 왜 바꿨는지도 함께 알려 드려요.
         </p>
