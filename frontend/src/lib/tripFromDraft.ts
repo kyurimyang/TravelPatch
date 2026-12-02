@@ -35,10 +35,21 @@ function placeOf(it: DraftItem, di: number, dayCount: number, meta: TripMeta): P
   return { ...none, placeQuery: query || null }
 }
 
-/** The end time the text writes for the day at the hotel, when every day that writes one agrees. */
+/** The end time the text writes for the day at the hotel, when EVERY day writes the same one.
+ *  The deadline is the whole trip's (2026-12-02): one day ending "17:00 호텔 체크인" made 17:00
+ *  the back-at-hotel time of every day, and a later day's 19:00 dinner and 20:30 walk then broke
+ *  it before anything happened; a patch for one closed restaurant pulled the whole day hours
+ *  earlier. Never earlier than the latest piece the text plans, either. */
 function writtenDeadline(days: DraftDay[]): number | null {
-  const ends = new Set(days.map((d) => d.end_time).filter((m): m is number => m != null))
-  return ends.size === 1 ? [...ends][0] : null
+  if (days.length === 0 || days.some((d) => d.end_time == null)) return null
+  const ends = new Set(days.map((d) => d.end_time as number))
+  if (ends.size !== 1) return null
+  const end = [...ends][0]
+  const latest = Math.max(
+    -1,
+    ...days.flatMap((d) => d.items.map((it) => it.end ?? it.start ?? -1)),
+  )
+  return latest > end ? null : end
 }
 
 /**

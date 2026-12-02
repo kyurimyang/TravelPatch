@@ -106,7 +106,9 @@ class PlanWarning(_Frozen):
     # CLOSED_THAT_DAY  Google says the place is closed on the trip's weekday
     # BEFORE_ARRIVAL   starts before the user can get there from the arrival airport
     # AFTER_DEPARTURE  ends too late to reach the departure airport in time
-    code: Literal["CLOSED_THAT_DAY", "BEFORE_ARRIVAL", "AFTER_DEPARTURE"]
+    # AFTER_DEADLINE   ends too late to be back at the hotel by the trip's back-at-hotel time:
+    #                  the plan breaks before any hole, and a patch would "fix" it too (2026-12-02)
+    code: Literal["CLOSED_THAT_DAY", "BEFORE_ARRIVAL", "AFTER_DEPARTURE", "AFTER_DEADLINE"]
     activity_id: str
 
 

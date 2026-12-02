@@ -303,7 +303,8 @@
   gap: var(--space-1) var(--space-3);
 }
 
-.recover__warn-row button {
+.recover__warn-row button,
+.recover__warn-row a {
   min-height: 36px;
   padding: 0;
   border: 0;
