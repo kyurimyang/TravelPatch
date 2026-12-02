@@ -204,7 +204,7 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
               ))}
             </ul>
           )}
-          <PieceStrip changes={result.changes} titleOf={(id) => titleOf.get(id) ?? id} />
+          <PieceStrip changes={result.changes} />
         </section>
 
         <div role="tablist" aria-label="패치 후보" className="diff-view__tabs">
