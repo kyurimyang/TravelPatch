@@ -5,10 +5,12 @@ import { CATEGORY_LABEL } from '../lib/category'
 import { itemIcon } from '../lib/placeIcons'
 import { mapsUrl, placeLabel } from '../lib/placeLink'
 import type { Tier } from '../lib/tier'
+import { josaFor } from '../lib/josa'
 import { formatDate, formatTime, tripLength } from '../lib/time'
 import { deviceNow, needsCheck, nextItem } from '../lib/today'
 import { QUILT_WIDTH, bridges, mapTitle, quiltLayout } from '../lib/quilt'
 import { dayKept } from '../lib/kept'
+import { usePlaceNames } from '../lib/usePlaceNames'
 import { useTrip } from '../store/trip'
 import { StateCard } from '../components/StateCard'
 import './Main.css'
@@ -29,6 +31,19 @@ export default function Main() {
   const [now] = useState(deviceNow)
   const todayIndex = trip ? trip.days.findIndex((d) => d.date === now.date) : -1
   const [dayIndex, setDayIndex] = useState(Math.max(0, todayIndex))
+  // Google names of the day's places and of the places its patches replaced (2026-12-02): the
+  // trip keeps ids only (terms), so the names are asked for while the day is on screen.
+  const shownDate = trip?.days[dayIndex]?.date
+  const names = usePlaceNames(
+    trip && shownDate
+      ? [
+          ...trip.days[dayIndex].items.flatMap((it) => (it.placeId && !it.dropped ? [it.placeId] : [])),
+          ...trip.patches
+            .filter((p) => p.date === shownDate)
+            .flatMap((p) => p.changes.flatMap((c) => (c.op === 'substitute' && c.before?.placeId ? [c.before.placeId] : []))),
+        ]
+      : [],
+  )
 
   if (!trip || trip.days.length === 0) {
     return (
@@ -68,8 +83,14 @@ export default function Main() {
   const newPlace = (it: (typeof day.items)[number]) =>
     !!it.substituted &&
     dayPatches.some((p) => p.changes.some((c) => c.itemId === it.id && c.op === 'substitute' && c.after?.placeId))
-  /** What a piece is called on screen: a stand-in is "근처 다른 곳" (its Google name is not kept). */
-  const shownTitle = (it: (typeof day.items)[number]) => (it.substituted && !it.dropped ? '근처 다른 곳' : it.title)
+  /** The place a stand-in replaced: its id, kept in the first substitute change's "before". */
+  const replacedPlace = (it: (typeof day.items)[number]): string | null => {
+    for (const p of dayPatches) {
+      const c = p.changes.find((x) => x.itemId === it.id && x.op === 'substitute' && x.before?.placeId)
+      if (c) return c.before!.placeId ?? null
+    }
+    return null
+  }
   const plannedStart = (it: (typeof day.items)[number]): number | null => {
     if (!it.patched || it.start == null) return null
     for (const p of dayPatches) {
@@ -180,7 +201,7 @@ export default function Main() {
                   )}
                 </span>
                 <span className="main-screen__label-name" title={it.title}>
-                  {mapTitle(shownTitle(it))}
+                  {mapTitle(it.title)}
                 </span>
               </span>
             </div>
@@ -208,7 +229,7 @@ export default function Main() {
             <span>
               {isToday ? '다음 일정' : '이날 첫 일정'} · <b>{formatTime(next.start!)}</b>
             </span>
-            <strong>{shownTitle(next)}</strong>
+            <strong>{next.title}</strong>
             {/* What the list below does not say: how long until it starts. */}
             <span>
               {isToday
@@ -257,15 +278,21 @@ export default function Main() {
           {day.items.map((it) => {
             const isNext = it.id === next?.id
             const planned = it.dropped ? null : plannedStart(it)
+            // Where the piece is: Google's name while on screen, else the user's own words.
             const swapped = !!it.substituted && !it.dropped
-            const place = it.dropped ? null : swapped ? `원래 ${it.title}` : placeLabel(it)
+            const google = it.placeId ? names.get(it.placeId)?.name : undefined
+            const place = it.dropped ? null : swapped ? null : (google ?? placeLabel(it))
+            // A stand-in: the new place (when its id was kept) and the one it replaced.
+            const newName = swapped && newPlace(it) ? (google ?? '근처 다른 곳') : swapped ? '근처 다른 곳' : null
+            const oldId = swapped ? replacedPlace(it) : null
+            const oldName = swapped ? ((oldId && names.get(oldId)?.name) || it.placeQuery?.trim() || null) : null
             const map = it.dropped
               ? null
               : swapped
                 ? newPlace(it)
-                  ? mapsUrl({ title: '근처 다른 곳', placeQuery: null, placeId: it.placeId })
+                  ? mapsUrl({ title: newName ?? '근처 다른 곳', placeQuery: null, placeId: it.placeId })
                   : null
-                : mapsUrl(it)
+                : mapsUrl({ ...it, placeQuery: google ?? it.placeQuery })
             return (
               <li key={it.id} className={it.dropped ? 'main-screen__piece--dropped' : undefined}>
                 <span className={isNext ? 'main-screen__time main-screen__time--next' : 'main-screen__time'}>
@@ -282,15 +309,23 @@ export default function Main() {
                 </span>
                 <img src={itemIcon(it)} alt="" aria-hidden="true" />
                 <span className="main-screen__piece-text">
-                  <b>{it.dropped ? <s>{it.title}</s> : shownTitle(it)}</b>
+                  <b>{it.dropped ? <s>{it.title}</s> : it.title}</b>
                   {/* One quiet line under the title: where (when it says more than the title), then
                       what kind. The map is its own button at the row's end, not more text here. */}
                   <span className="main-screen__meta">
                     {place && <span className="main-screen__place">{place}</span>}
+                    {newName && <span className="main-screen__swap">{newName}
+                        {josaFor(newName, '으로/로')} 바꿨어요</span>}
                     {it.dropped
                       ? '패치로 뺐어요'
                       : [CATEGORY_LABEL[it.category], TIER_LABEL[it.tier]].filter(Boolean).join(' · ')}
                   </span>
+                  {/* What the patch replaced, so the change is read without opening the patch. */}
+                  {swapped && (
+                    <span className="main-screen__from">
+                      원래 <s>{oldName ?? '가려던 곳'}</s>
+                    </span>
+                  )}
                 </span>
                 {map && (
                   <a
@@ -298,7 +333,7 @@ export default function Main() {
                     href={map}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${swapped ? '근처 다른 곳' : (place ?? it.title)} Google 지도에서 열기`}
+                    aria-label={`${newName ?? place ?? it.title} Google 지도에서 열기`}
                   >
                     <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18">
                       <path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15Z" />

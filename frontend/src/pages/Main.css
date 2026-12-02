@@ -341,9 +341,29 @@
   font-size: var(--text-sm);
   line-height: 1.4;
   color: var(--color-text-muted);
+  /* Up to two lines: Google's names run long ("테라로사 커피공장 강릉본점"). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+/* A stand-in: the new place reads first, in denim, as the change. */
+.main-screen__swap {
+  color: var(--tp-denim-deep);
+  font-weight: 700;
+}
+
+.main-screen__swap::after {
+  content: ' · ';
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+/* ...and the place it replaced, under it, struck through. */
+.main-screen__from {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
 .main-screen__place {

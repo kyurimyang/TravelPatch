@@ -3,7 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.routers.deps import charged_places, get_coord_cache
-from app.schemas.place import PlaceOption, PlaceSearchResponse
+from concurrent.futures import ThreadPoolExecutor
+
+from app.schemas.place import PlaceName, PlaceNamesRequest, PlaceNamesResponse, PlaceOption, PlaceSearchResponse
 from app.services.coord_cache import CoordCache
 from app.services.places_client import GooglePlacesClient, PlacesError
 from app.services.travel_estimate import haversine_km
@@ -66,3 +68,26 @@ def search(
             for h in hits
         )
     )
+
+
+# Plain `def`, like /search: the Google calls block, so FastAPI runs this in a worker thread.
+@router.post("/names", response_model=PlaceNamesResponse)
+def names(
+    body: PlaceNamesRequest,
+    places: Annotated[GooglePlacesClient, Depends(charged_places)],
+) -> PlaceNamesResponse:
+    """Names of the places a day shows (decision 2026-12-02). The trip keeps place ids only
+    (Google terms): names are fetched here when the day is looked at and kept by the browser for
+    that visit only. One counted call for the whole day; ids Google cannot answer are skipped."""
+    ids = list(dict.fromkeys(i.strip() for i in body.ids if i.strip()))
+
+    def one(pid: str) -> tuple[str, PlaceName] | None:
+        try:
+            name, address = places.name(pid)
+        except PlacesError:
+            return None
+        return (pid, PlaceName(name=name, address=address)) if name else None
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        found = [r for r in pool.map(one, ids) if r is not None]
+    return PlaceNamesResponse(names=dict(found))
