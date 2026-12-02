@@ -37,7 +37,8 @@ export function CandidateCard({ result, titleOf, iconOf, renderDetail, tagOf, la
         const leg = change.after ? legInto?.get(stopOf(change)) : undefined
         return (
           <Fragment key={change.activity_id}>
-            {leg && mode && <LegChip mode={mode} minutes={leg.minutes} source={leg.source} />}
+            {/* Real minutes only (2026-12-02): an estimate, even marked "추정", was noise. */}
+            {leg && mode && leg.source === 'api' && <LegChip mode={mode} minutes={leg.minutes} source={leg.source} />}
             <DiffRow
               reordered={reordered}
               title={titleOf.get(change.activity_id) ?? change.activity_id}
