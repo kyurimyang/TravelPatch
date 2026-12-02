@@ -245,35 +245,37 @@ export default function Main() {
               <li key={it.id} className={it.dropped ? 'main-screen__piece--dropped' : undefined}>
                 <span className={isNext ? 'main-screen__time main-screen__time--next' : 'main-screen__time'}>
                   {it.start != null ? formatTime(it.start) : '--:--'}
+                  {/* Under the time, not at the row's end (2026-12-02): the end is the map pin's,
+                      so the pins line up and the title keeps its width. */}
+                  {isNext && <span className="main-screen__next-tag tp-tagstitch">다음</span>}
+                  {!isNext && it.patched && !it.dropped && <span className="main-screen__patch-tag">패치</span>}
                 </span>
                 <img src={itemIcon(it)} alt="" aria-hidden="true" />
                 <span className="main-screen__piece-text">
                   <b>{it.dropped ? <s>{it.title}</s> : it.title}</b>
-                  {/* One line under the title (2026-12-02: place, map link and kind on three lines of
-                      the same size read as noise): where, as a small map tag, then what kind. */}
+                  {/* One quiet line under the title: where (when it says more than the title), then
+                      what kind. The map is its own button at the row's end, not more text here. */}
                   <span className="main-screen__meta">
-                    {(place || map) &&
-                      (map ? (
-                        <a className="main-screen__place" href={map} target="_blank" rel="noopener noreferrer">
-                          <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13">
-                            <path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15Z" />
-                            <circle cx="8" cy="6.5" r="1.8" />
-                          </svg>
-                          <span>{place ?? '지도'}</span>
-                          <span className="sr-only"> (Google 지도에서 열기)</span>
-                        </a>
-                      ) : (
-                        <span className="main-screen__place main-screen__place--plain">{place}</span>
-                      ))}
-                    <span className="main-screen__kind">
-                      {it.dropped
-                        ? '패치로 뺐어요'
-                        : [CATEGORY_LABEL[it.category], TIER_LABEL[it.tier], it.substituted && '근처 다른 곳'].filter(Boolean).join(' · ')}
-                    </span>
+                    {place && <span className="main-screen__place">{place}</span>}
+                    {it.dropped
+                      ? '패치로 뺐어요'
+                      : [CATEGORY_LABEL[it.category], TIER_LABEL[it.tier], it.substituted && '근처 다른 곳'].filter(Boolean).join(' · ')}
                   </span>
                 </span>
-                {isNext && <span className="main-screen__next-tag tp-tagstitch">다음</span>}
-                {!isNext && it.patched && !it.dropped && <span className="main-screen__patch-tag">패치</span>}
+                {map && (
+                  <a
+                    className="main-screen__map-btn"
+                    href={map}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${place ?? it.title} Google 지도에서 열기`}
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18">
+                      <path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15Z" />
+                      <circle cx="8" cy="6.5" r="1.8" />
+                    </svg>
+                  </a>
+                )}
               </li>
             )
           })}

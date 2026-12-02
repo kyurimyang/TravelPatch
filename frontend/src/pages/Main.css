@@ -303,7 +303,11 @@
 
 .main-screen__time {
   flex: none;
-  width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 48px;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
@@ -326,57 +330,49 @@
   line-height: 1.35;
 }
 
-/* The line under the title: a map tag, then the kind of piece. */
+/* The line under the title: the place (darker), then the kind of piece. */
 .main-screen__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1, 4px) var(--space-2);
   margin-top: 2px;
-}
-
-.main-screen__kind {
   font-size: var(--text-sm);
+  line-height: 1.4;
   color: var(--color-text-muted);
-}
-
-/* Where the piece happens (2026-11-28): the user's words, a link into Google Maps, as a small
-   tag in denim so it reads as something to tap, not as more text. */
-.main-screen__place {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  max-width: 100%;
-  min-height: 26px;
-  padding: 0;
-  /* No fill, no edge (2026-12-02: a white tag stood out of the linen): the pin and the denim
-     text are what mark it as a link. */
-  border: 0;
-  background: none;
-  color: var(--tp-denim-deep);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1;
-  text-decoration: none;
-}
-
-.main-screen__place > span:not(.sr-only) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.main-screen__place svg {
+.main-screen__place {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.main-screen__place::after {
+  content: ' · ';
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+/* Google Maps for the piece (2026-11-28): a round pin at the row's end, apart from the text. */
+.main-screen__map-btn {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--tp-denim-deep);
+}
+
+.main-screen__map-btn svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
 }
 
-/* No link: the place in plain text, still before the kind. */
-.main-screen__place--plain {
-  color: var(--color-text);
-  font-weight: 500;
+.main-screen__map-btn:hover,
+.main-screen__map-btn:focus-visible {
+  background: var(--tp-hemp);
 }
 
 /* The row tags speak the day tabs' language (2026-11-24): "다음" is the chosen tab (indigo, white
@@ -388,12 +384,12 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 52px;
-  height: 30px;
-  padding: 0 var(--space-3);
+  min-width: 44px;
+  height: 24px;
+  padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   font-family: var(--font-label);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
