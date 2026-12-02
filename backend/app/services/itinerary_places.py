@@ -7,8 +7,16 @@ each one is written, then decides from the day's order alone:
 3. `within` a place an earlier item already is (no leg in between) -> the same place: one pin
    for a day inside a theme park, not one per restaurant;
 4. a written name is searched;
-5. no name and no leg since the item before -> the same place as that item;
+5. no name and no leg since the item before -> the same place as that item; but not when the
+   model named a place that is not written as such ("프라하성 야경 감상" -> "Prague Castle"):
+   that item is somewhere of its own, so the user picks (2026-12-02: it took the restaurant
+   before it);
 6. otherwise nothing: the user picks. Never a search by the title (invariant 8).
+
+An address is kept only when it is written in the item's own lines (from its title to the next
+item's): the model sometimes copies a neighbour's line ("Lucerna Passage" with Havel Market's
+address, 2026-12-02); then the name alone is searched. Two items that each write the same address
+(a temple and its gate) keep it.
 """
 
 import re
@@ -69,10 +77,14 @@ def resolve_places(shape: DayShape, day: ParsedDay, text: str | None) -> list[Pl
         return any(k in legs_after for k in range(j, i))
 
     words = _day_words(day)
+    own_lines = _own_lines(shape.items, text)
     refs: list[PlaceRef] = []
     for i, (block, role) in enumerate(zip(shape.items, shape.roles, strict=True)):
         query = written_query(block)
         address = _written_address(block, text)
+        if address and own_lines is not None and own_lines[i] is not None and squash(address) not in own_lines[i]:
+            address = None  # written, but under another item: a neighbour's address
+        named_elsewhere = not query and bool((block.place_query or "").strip())
         within = (block.within or "").strip()
         within = within if within and squash(within) in words else ""
 
@@ -90,6 +102,8 @@ def resolve_places(shape: DayShape, day: ParsedDay, text: str | None) -> list[Pl
                 )
         elif query:
             ref = PlaceRef("written", query=query)
+        elif named_elsewhere:
+            ref = NONE  # a place of its own the text does not spell out: the user picks it
         elif i > 0 and not leg_between(i - 1, i):
             ref = _root(refs, i - 1)
         elif i == 0 and shape.arrival is None and not leaves_start:
@@ -111,3 +125,27 @@ def _inside(refs, items, i, within, leg_between) -> PlaceRef | None:
             root = _root(refs, j)
             return HOTEL if root.source == "hotel" else PlaceRef("venue", of=root.of)
     return None
+
+
+def _own_lines(items: list[ParsedItem], text: str | None) -> list[str | None] | None:
+    """Each item's part of the pasted text (squashed): from its title to the next item's title.
+    None for an item whose title is not found as written (the model reworded it), and None for
+    the whole day without the text: then no address is judged by position."""
+    if not text:
+        return None
+    flat = squash(text)
+    starts: list[int] = []
+    at = 0
+    for block in items:
+        pos = flat.find(squash(block.title), at) if block.title.strip() else -1
+        starts.append(pos)
+        if pos >= 0:
+            at = pos + 1
+    parts: list[str | None] = []
+    for i, pos in enumerate(starts):
+        if pos < 0:
+            parts.append(None)
+            continue
+        nxt = next((p for p in starts[i + 1 :] if p > pos), len(flat))
+        parts.append(flat[pos:nxt])
+    return parts

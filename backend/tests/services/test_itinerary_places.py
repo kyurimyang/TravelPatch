@@ -143,8 +143,30 @@ def test_the_item_after_the_hotel_without_a_name_is_at_the_hotel():
 
 
 def test_a_name_not_written_in_the_block_is_not_searched():
+    # A place of its own that the text does not spell out: neither searched nor taken from the
+    # hotel or the item before; the user picks it (2026-12-02).
     day = _day(_item("점심 - 스시", start="12:00", place_query="스시 잔마이"))
-    assert _places(day)[0] == ("hotel", None, None)
+    assert _places(day)[0] == ("none", None, None)
+
+
+def test_a_place_named_but_not_written_does_not_take_the_place_before():
+    # "프라하성 야경 감상" took "저녁 - Café Savoy"'s place (user test 2026-12-02).
+    day = _day(
+        _item("저녁 - Café Savoy", start="18:30", category="meal", place_query="Café Savoy"),
+        _item("프라하성 야경 감상", start="20:00", place_query="Prague Castle"),
+    )
+    assert _places(day)[1] == ("none", None, None)
+
+
+def test_an_address_written_under_another_item_is_dropped():
+    # The model copied Havel Market's address onto Lucerna Passage (user test 2026-12-02).
+    text = "하벨 시장\nHavelská 13\n루체르나 패시지"
+    day = _day(
+        _item("하벨 시장", start="10:00", place_query="하벨 시장", address="Havelská 13"),
+        _item("루체르나 패시지", start="10:30", place_query="루체르나 패시지", address="Havelská 13"),
+        text=text,
+    )
+    assert [(i.place_source, i.address) for i in day.items] == [("written", "Havelská 13"), ("written", None)]
 
 
 # --- the recorded 4-day paste against the reviewed answer -------------------------------
