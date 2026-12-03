@@ -29,6 +29,7 @@ export function TimeEditor({ idPrefix, start, end, onSave, onCancel, saveLabel =
         <input id={`${idPrefix}-to`} type="time" step={300} value={to} onChange={(ev) => setTo(ev.target.value)} />
       </div>
       {s !== null && e !== null && !valid && <p className="time-editor__warn">끝나는 시각이 시작보다 늦어야 해요</p>}
+      {(s === null || e === null) && <p className="time-editor__warn">시작과 끝 시각을 모두 넣어야 저장할 수 있어요</p>}
       <div className="time-editor__actions">
         {onCancel && (
           <button type="button" className="time-editor__quiet" onClick={onCancel}>

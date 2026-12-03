@@ -15,6 +15,7 @@ import { AddItem, DayLockNotice, ItemTools } from '../components/EditControls'
 import { StitchLoader } from '../components/StitchLoader'
 import { markFlowStart } from '../lib/nav'
 import { addItem, changeTime, dayLock, removeItem, unpatchDay } from '../lib/tripEdit'
+import { suggestTime } from '../lib/suggestTime'
 import { useEditTarget } from '../store/editTarget'
 import './Confirm.css'
 
@@ -33,6 +34,7 @@ const ISSUE_TEXT: Record<DraftIssue['code'], string> = {
 // The engine can use an item only with a start and a later end (same rule as its Activity model).
 // Judged from the item itself, not from the parser's issue list, which goes stale once the user edits.
 const hasTime = (it: TripItem) => it.start != null && it.end != null && it.end > it.start
+
 
 // Search result for one item. Missing from the map = still searching. unwritten = the text names
 // no place for it: nothing is searched (never the title, decision 2026-11-23), the user picks.
@@ -217,10 +219,11 @@ export default function Confirm() {
       return (
         <div className="confirm__time">
           {!ready && <p className="confirm__warn">{problem ? ISSUE_TEXT[problem.code] : '시각을 정해 주세요'}</p>}
+          {!ready && <p className="confirm__hint">앞 조각에 이어서 넣어 뒀어요. 맞으면 저장을 눌러 주세요.</p>}
           <TimeEditor
             idPrefix={`time-${it.id}`}
-            start={it.start}
-            end={it.end}
+            start={ready ? it.start : suggestTime(it, prev).start}
+            end={ready ? it.end : suggestTime(it, prev).end}
             onSave={(s, e) => saveTime(it, index, s, e)}
             onCancel={ready ? () => setEditingTime(null) : undefined}
           />
