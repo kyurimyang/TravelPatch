@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|---|
 | right_shift | 30 | 0 | 87% | 4 | 97.6% | 1.157 | 0.3 |
 | greedy | 30 | 0 | 80% | 6 | 78.8% | 4.144 | 0.2 |
-| engine | 30 | 2 | 0% | 28 | 90.5% | 2.568 | 134.4 |
+| engine | 30 | 2 | 0% | 28 | 90.9% | 2.524 | 141.1 |
 
 ### Violation rate by event (no solution counted separately)
 
