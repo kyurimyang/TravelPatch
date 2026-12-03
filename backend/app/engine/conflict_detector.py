@@ -43,6 +43,8 @@ def find_blockers(inp: RecoveryInput) -> list[Blocker]:
             continue
         if a.id == ev.location_id:
             continue  # the user is already there
+        if any(s.replaces == a.id for s in inp.substitutes):
+            continue  # a stand-in has no booking: it may go later or indoors (sweep 2026-12-03)
         r = a.reservation_time
         if r < inp.now + travel(ev.location_id, a.id):
             out.append(Blocker(kind="reserved_in_past", activity_id=a.id, blocking_time=r))
@@ -65,7 +67,7 @@ def find_blockers(inp: RecoveryInput) -> list[Blocker]:
     meals = _meals_out_of_reach(inp, musts, travel)
     out += meals
     out += _out_of_reach(inp, musts, closures, {b.activity_id for b in meals}, travel)
-    out += _past_deadline(inp, travel)
+    out += _past_deadline(inp, musts, travel)
 
     for aid in sorted(extensions):
         target = next(a for a in inp.activities if a.id == aid)
@@ -196,9 +198,12 @@ def _out_of_reach(
         earliest, latest_end = _window(inp, a, travel)
         if latest_end - earliest < a.min_duration:
             out.append(Blocker(kind="out_of_reach", activity_id=a.id, blocking_time=latest_end))
-        elif a.outdoor is True and rains:
-            if _longest_dry(earliest, latest_end, rains) < a.min_duration:
-                out.append(Blocker(kind="outdoor_in_rain", activity_id=a.id))
+        elif (
+            a.outdoor is True
+            and rains
+            and _longest_dry(earliest, latest_end, rains) < a.min_duration
+        ):
+            out.append(Blocker(kind="outdoor_in_rain", activity_id=a.id))
     return out
 
 
@@ -215,9 +220,12 @@ def _longest_dry(start: int, end: int, rains: list[tuple[int, int]]) -> int:
     return max(best, end - t)
 
 
-def _past_deadline(inp: RecoveryInput, travel) -> list[Blocker]:
-    """Even going straight back from where the user is now misses the back-at-hotel time."""
+def _past_deadline(inp: RecoveryInput, musts: set[str], travel) -> list[Blocker]:
+    """Even going straight back from where the user is now misses the back-at-hotel time, and
+    something must still be done (a plan that drops everything left is not held to the time)."""
     ev = inp.event
+    if not musts & {a.id for a in inp.activities}:
+        return []
     back = inp.now + travel(ev.location_id, HOTEL_ID)
     if back > inp.day.end_deadline:
         return [

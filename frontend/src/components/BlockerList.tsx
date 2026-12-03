@@ -11,7 +11,7 @@ function describe(blocker: Blocker, title: string): string {
     case 'reserved_in_rain':
       return `${title}: 비 오는 시간에 잡힌 야외 예약이라 옮길 수 없어요`
     case 'extension_blocked':
-      return `${title}: 운영 시간 때문에 ${blocker.max_extra_minutes ?? 0}분까지만 늘릴 수 있어요`
+      return `${title}: 운영 시간이나 뒤 예약 때문에 ${blocker.max_extra_minutes ?? 0}분까지만 늘릴 수 있어요`
     case 'closed_no_substitute':
       return `${title}: 문을 닫았는데 ‘꼭’이라 뺄 수 없고, 근처에 그 시간에 여는 비슷한 곳을 찾지 못했어요`
     case 'reservations_clash':
@@ -22,6 +22,16 @@ function describe(blocker: Blocker, title: string): string {
       return `${title}: ‘꼭’ 식사인데${
         blocker.blocking_time != null ? ` ${formatTime(blocker.blocking_time)}까지` : ''
       } 시작할 수 없어요`
+    case 'out_of_reach':
+      return `${title}: 빼면 안 되는 조각인데${
+        blocker.blocking_time != null ? ` ${formatTime(blocker.blocking_time)}까지` : ''
+      } 들를 시간이 남지 않아요`
+    case 'outdoor_in_rain':
+      return `${title}: 빼면 안 되는 야외 조각인데, 남은 시간 내내 비가 와요`
+    case 'past_deadline':
+      return `지금 바로 돌아가도${
+        blocker.blocking_time != null ? ` 숙소 복귀 시각(${formatTime(blocker.blocking_time)})` : ' 숙소 복귀 시각'
+      }을 넘겨요`
   }
 }
 
