@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { markRegistered } from '../lib/justRegistered'
 import { Link } from 'react-router'
 import { TierPicker } from '../components/TierPicker'
 import { CATEGORY_LABEL, defaultTier } from '../lib/category'
@@ -140,8 +141,8 @@ export default function Grade() {
       <div className="grade__bar tp-pinked-top">
         <span>{editing ? '바꾸면 바로 저장돼요' : '나중에 여행 고치기에서도 바꿀 수 있어요'}</span>
         {/* Done: leave the flow, so back does not walk through its steps again. */}
-        <ExitLink flow="new" className="tp-btn-primary tp-denim">
-          {editing ? '다 고쳤어요' : '원단 완성하기'}
+        <ExitLink flow="new" className="tp-btn-primary tp-denim" onExit={editing ? undefined : markRegistered}>
+          {editing ? '다 고쳤어요' : '등록 마치기'}
         </ExitLink>
       </div>
     </div>

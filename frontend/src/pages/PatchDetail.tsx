@@ -131,7 +131,7 @@ export default function PatchDetail() {
               goBack(navigate)
             }}
           >
-            실 풀기
+            되돌리기 <span className="tp-sub">실 풀기</span>
           </button>
         )}
         <button type="button" className="tp-btn-primary tp-denim" onClick={() => goBack(navigate)}>

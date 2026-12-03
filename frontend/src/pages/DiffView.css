@@ -70,6 +70,28 @@
 
 /* Candidates as cloth samples pinned to a card: a swatch, the name, one plain line.
    (They were filled navy buttons with metrics, 2026-11-24.) */
+/* The recommended patch, with the others one tap away (2026-12-03). */
+.diff-view__recommended {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.diff-view__recommended p {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.diff-view__recommended b {
+  color: var(--tp-indigo);
+}
+
+.diff-view__recommended .why__link {
+  min-height: 44px;
+}
+
 .diff-view__tabs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
@@ -83,7 +105,7 @@
   gap: var(--space-2);
   min-height: 64px;
   padding: var(--space-3) var(--space-2);
-  border: 1.5px solid var(--tp-hemp);
+  border: 1.5px solid var(--tp-edge-ui);
   border-radius: var(--radius-sm);
   background: var(--tp-lace);
   color: var(--color-text);

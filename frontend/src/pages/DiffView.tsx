@@ -63,6 +63,9 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
 
   const [state, setState] = useState<State>({ status: 'loading' })
   const [picked, setPicked] = useState(0)
+  // One recommended patch first (user test 2026-12-03: "서비스가 어려워요"); the other candidates
+  // open on request, so a first-time user is not asked to compare three plans at once.
+  const [showOthers, setShowOthers] = useState(false)
   // A "what if I keep X" plan the user switched to, per strategy, with the input that keeps X
   // (keep_ids, 2026-12-03). Shown instead of the candidate; a later restore or lock starts from
   // that input, so the restored piece is not dropped again.
@@ -213,6 +216,17 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
           <PieceStrip changes={result.changes} />
         </section>
 
+        {candidates.length > 1 && !showOthers && (
+          <div className="diff-view__recommended">
+            <p>
+              <b>추천 패치</b> · {strategyLabel(candidate.strategy)} · {tabLine(candidate)}
+            </p>
+            <button type="button" className="why__link" onClick={() => setShowOthers(true)}>
+              다른 안 {candidates.length - 1}개도 보기
+            </button>
+          </div>
+        )}
+        {(candidates.length > 1 && showOthers) && (
         <div role="tablist" aria-label="패치 후보" className="diff-view__tabs">
           {candidates.map((c, i) => (
             <button
@@ -231,13 +245,14 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
             </button>
           ))}
         </div>
+        )}
 
         <SummaryBar result={result} />
 
         <section className="diff-view__preview" aria-label="선택한 패치 미리보기">
           <div className="diff-view__preview-head">
             <span>원래 일정과 달라지는 곳</span>
-            <span className="tp-tagstitch">시침질 중</span>
+            <span className="tp-tagstitch">아직 미리보기</span>
           </div>
           {busy && <StitchLoader size="inline" steps={['고정하고 다시 맞추는 중이에요']} />}
           {(notice || isAdopted) && (
@@ -279,7 +294,7 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
           />
         </section>
 
-        <p className="diff-view__note">박음질 전까지 원래 일정은 그대로 남아 있어요.</p>
+        <p className="diff-view__note">‘이 안으로 일정 바꾸기’를 누르기 전까지 원래 일정은 그대로 남아 있어요.</p>
       </div>
 
       <div className="diff-view__bar tp-pinked-top">
@@ -310,7 +325,7 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
             ),
           }}
         >
-          이 패치로 박음질하기
+          이 안으로 일정 바꾸기 <span className="tp-sub">박음질</span>
         </Link>
         <ExitLink flow="recover" className="tp-btn-quiet">
           그대로 둘게요

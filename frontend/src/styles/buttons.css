@@ -36,3 +36,16 @@
   text-decoration: underline dashed;
   cursor: pointer;
 }
+
+/* The sewing word after the plain one on a button ("이 안으로 일정 바꾸기 · 박음질", 2026-12-03):
+   the action reads first, the brand word stays as a quiet second. */
+.tp-sub {
+  margin-left: 0.4em;
+  font-size: 0.85em;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.tp-sub::before {
+  content: '· ';
+}

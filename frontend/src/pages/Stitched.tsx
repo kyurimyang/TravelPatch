@@ -64,7 +64,7 @@ export default function Stitched() {
   if (!result || takenOff) {
     return (
       <div className="stitched">
-        <header className="stitched__head tp-pinked-bottom">박음질 완료</header>
+        <header className="stitched__head tp-pinked-bottom">일정을 바꿨어요 · 박음질 완료</header>
         <div className="stitched__body">
           <p>{takenOff ? '이 패치는 이미 풀었어요.' : '박음질한 패치가 없어요.'}</p>
           <Link className="tp-btn-primary tp-denim" to="/" replace>
@@ -90,7 +90,7 @@ export default function Stitched() {
 
   return (
     <div className="stitched">
-      <header className="stitched__head tp-pinked-bottom">박음질 완료</header>
+      <header className="stitched__head tp-pinked-bottom">일정을 바꿨어요 · 박음질 완료</header>
 
       <div className="stitched__body">
         <div className="stitched__hero">
@@ -154,7 +154,7 @@ export default function Stitched() {
 
         <p className="stitched__note">
           {saves
-            ? '여행 원단에 박음질해 뒀어요. ‘실 풀기’를 누르면 원래대로 돌아가요.'
+            ? '여행 일정에 반영했어요. ‘되돌리기’를 누르면 원래대로 돌아가요.'
             : '예시 여행이라 저장하지 않았어요.'}
         </p>
         {/* A guest's trip lives on this device only: right after the first patch is when keeping
@@ -169,7 +169,7 @@ export default function Stitched() {
 
       <div className="stitched__bar tp-pinked-top">
         <button type="button" className="stitched__undo" onClick={undo}>
-          실 풀기
+          되돌리기 <span className="tp-sub">실 풀기</span>
         </button>
         {navState?.source === 'sample' ? (
           // The example just showed what a patch does: the next step is the user's own trip.

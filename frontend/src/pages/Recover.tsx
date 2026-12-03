@@ -580,7 +580,7 @@ export default function Recover() {
           </section>
         )}
 
-        <p className="recover__note">패치를 박음질하기 전까지 원래 일정은 그대로 남아 있어요.</p>
+        <p className="recover__note">일정을 바꾸기 전까지 원래 일정은 그대로 남아 있어요.</p>
       </div>
 
       <div className="recover__bar tp-pinked-top">

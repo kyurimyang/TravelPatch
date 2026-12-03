@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { HoleAlert, isLate } from '../components/HoleAlert'
 import { CATEGORY_LABEL } from '../lib/category'
@@ -7,6 +7,7 @@ import { formatDate, formatTime, tripLength } from '../lib/time'
 import { deviceNow, needsCheck, nextItem } from '../lib/today'
 import { QUILT_WIDTH, bridges, mapTitle, quiltLayout } from '../lib/quilt'
 import { usePlaceNames } from '../lib/usePlaceNames'
+import { clearRegistered, justRegistered } from '../lib/justRegistered'
 import { useTrip } from '../store/trip'
 import { DayPieces } from '../components/DayPieces'
 import { StateCard } from '../components/StateCard'
@@ -23,6 +24,9 @@ function span(minutes: number): string {
 export default function Main() {
   const { trip } = useTrip()
   const [now] = useState(deviceNow)
+  // Once, right after registering (lib/justRegistered): what to do next on the trip.
+  const [registered, setRegistered] = useState(justRegistered)
+  useEffect(() => clearRegistered(), [])
   const todayIndex = trip ? trip.days.findIndex((d) => d.date === now.date) : -1
   const [dayIndex, setDayIndex] = useState(Math.max(0, todayIndex))
   // Google names of the day's places and of the places its patches replaced (2026-12-02): the
@@ -104,6 +108,16 @@ export default function Main() {
         </div>
         <h1>{isToday ? '오늘의 원단' : `DAY ${dayIndex + 1}의 원단`}</h1>
       </div>
+
+      {registered && (
+        <section className="main-screen__done tp-fabric" role="status">
+          <b>여행 등록을 마쳤어요</b>
+          <p>여행 중에 늦어지거나 비가 오거나 문을 닫았으면 아래 ‘일정에 구멍이 났어요’를 눌러 주세요. 바꿀 곳만 골라 고쳐 드려요.</p>
+          <button type="button" className="tp-btn-quiet" onClick={() => setRegistered(false)}>
+            알겠어요
+          </button>
+        </section>
+      )}
 
       {isToday && isLate(next, now.minutes) && (
         <HoleAlert

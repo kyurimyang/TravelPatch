@@ -94,7 +94,7 @@ export default function Patchwork() {
 
       {withPatches.length === 0 && (
         <StateCard kind="empty" title="아직 덧댄 패치가 없어요">
-          <p>여행 중에 일정에 구멍이 나면 ‘일정에 구멍이 났어요’에서 패치를 박음질해 보세요.</p>
+          <p>여행 중에 일정에 구멍이 나면 ‘일정에 구멍이 났어요’를 눌러 일정을 고쳐 보세요.</p>
         </StateCard>
       )}
       {finished.map((t) => tripCard(t, true))}
