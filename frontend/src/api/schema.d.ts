@@ -142,6 +142,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/places/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Names
+         * @description Names of the places a day shows (decision 2026-12-02). The trip keeps place ids only
+         *     (Google terms): names are fetched here when the day is looked at and kept by the browser for
+         *     that visit only. One counted call for the whole day; ids Google cannot answer are skipped.
+         */
+        post: operations["names_places_names_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plans/build": {
         parameters: {
             query?: never;
@@ -245,6 +267,11 @@ export interface components {
             close_at?: number | null;
             /** Reservation Time */
             reservation_time?: number | null;
+            /**
+             * Essential
+             * @default false
+             */
+            essential: boolean;
         };
         /** AddPlaceRequest */
         AddPlaceRequest: {
@@ -815,6 +842,28 @@ export interface components {
             missing: string[];
         };
         /**
+         * PlaceName
+         * @description A place's name and short address for the screen, fetched when shown and never stored.
+         */
+        PlaceName: {
+            /** Name */
+            name: string;
+            /** Address */
+            address?: string | null;
+        };
+        /** PlaceNamesRequest */
+        PlaceNamesRequest: {
+            /** Ids */
+            ids: string[];
+        };
+        /** PlaceNamesResponse */
+        PlaceNamesResponse: {
+            /** Names */
+            names: {
+                [key: string]: components["schemas"]["PlaceName"];
+            };
+        };
+        /**
          * PlaceOption
          * @description A search hit as the browser sees it. No coordinates: the browser keeps a trip for longer
          *     than Google's 30-day limit, so lat/lng stay on the server. Name and address are for the
@@ -1037,6 +1086,11 @@ export interface components {
              * @default []
              */
             wishes: components["schemas"]["Wish"][];
+            /**
+             * Keep Ids
+             * @default []
+             */
+            keep_ids: string[];
         };
         /**
          * RecoveryRequest
@@ -1069,6 +1123,11 @@ export interface components {
              * @default []
              */
             wishes: components["schemas"]["Wish"][];
+            /**
+             * Keep Ids
+             * @default []
+             */
+            keep_ids: string[];
             /**
              * Visited
              * @default []
@@ -1157,6 +1216,7 @@ export interface components {
         /** RestoreResponse */
         RestoreResponse: {
             counterfactual: components["schemas"]["Counterfactual"] | null;
+            used_input?: components["schemas"]["RecoveryInput"] | null;
         };
         /**
          * SideEffect
@@ -1543,6 +1603,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaceSearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    names_places_names_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceNamesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceNamesResponse"];
                 };
             };
             /** @description Validation Error */

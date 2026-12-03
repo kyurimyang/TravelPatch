@@ -47,6 +47,7 @@ export function inputFor(
     more_events: moreEvents,
     wishes,
     substitutes: [],
+    keep_ids: [],
   }
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { createRecovery, lockActivities, restoreActivity } from '../api/recoveries'
 import type { Counterfactual, RecoveryInput, RecoveryResponse, RecoveryResult } from '../api/types'
@@ -63,9 +63,12 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
 
   const [state, setState] = useState<State>({ status: 'loading' })
   const [picked, setPicked] = useState(0)
-  // A "what if I keep X" plan the user switched to, per strategy. Shown instead of the candidate;
-  // it is final for that card (no further restore/lock on top of it).
-  const [adopted, setAdopted] = useState<Record<string, RecoveryResult>>({})
+  // A "what if I keep X" plan the user switched to, per strategy, with the input that keeps X
+  // (keep_ids, 2026-12-03). Shown instead of the candidate; a later restore or lock starts from
+  // that input, so the restored piece is not dropped again.
+  const [adopted, setAdopted] = useState<Record<string, { result: RecoveryResult; input: RecoveryInput }>>({})
+  // The input each restore answer came with, until the user takes it (adopt) or not.
+  const restoredInputs = useRef(new Map<string, RecoveryInput>())
   const [busy, setBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [notice, setNotice] = useState<string | null>(null)
@@ -138,22 +141,25 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
   }
 
   const candidate = candidates[picked]
-  const result = adopted[candidate.strategy] ?? candidate
-  const isAdopted = result !== candidate
+  const taken = adopted[candidate.strategy]
+  const result = taken?.result ?? candidate
+  const isAdopted = taken != null
   // The input the server really used (with searched substitutes and earlier locks).
   // Restore / lock take the input the server really used (visited already out), never the request.
   const currentInput =
-    state.response.used_input ?? inputFor(plan, event, [], nav?.moreEvents ?? [], nav?.wishes ?? [])
+    taken?.input ?? state.response.used_input ?? inputFor(plan, event, [], nav?.moreEvents ?? [], nav?.wishes ?? [])
   const titleOf = titlesOf(currentInput)
   const iconOf = iconsById(source === 'trip' ? trip : null, currentInput.activities)
 
   async function restore(activityId: string): Promise<Counterfactual | null> {
     const res = await restoreActivity({ input: currentInput, strategy: candidate.strategy, activity_id: activityId })
+    if (res.counterfactual && res.used_input) restoredInputs.current.set(`${candidate.strategy}|${activityId}`, res.used_input)
     return res.counterfactual ?? null
   }
 
   function adopt(cf: Counterfactual) {
-    setAdopted((a) => ({ ...a, [candidate.strategy]: cf.result }))
+    const input = restoredInputs.current.get(`${candidate.strategy}|${cf.restored_id}`) ?? currentInput
+    setAdopted((a) => ({ ...a, [candidate.strategy]: { result: cf.result, input } }))
     setNotice(`${withJosa(titleOf.get(cf.restored_id) ?? '그 조각', '을/를')} 살린 안으로 바꿨어요.`)
   }
 
@@ -248,6 +254,8 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
             </p>
           )}
           <CandidateCard
+            // A new plan (adopted, locked, back to the candidate) starts its rows' panels afresh.
+            key={`${candidate.strategy}|${(currentInput.keep_ids ?? []).join(',')}|${isAdopted}`}
             result={result}
             titleOf={titleOf}
             iconOf={iconOf}
@@ -262,9 +270,9 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
               <WhyPanel
                 change={change}
                 titleOf={titleOf}
-                onRestore={isAdopted ? undefined : restore}
-                onAdopt={isAdopted ? undefined : adopt}
-                onLock={isAdopted ? undefined : lock}
+                onRestore={restore}
+                onAdopt={adopt}
+                onLock={lock}
                 busy={busy}
               />
             )}
