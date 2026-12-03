@@ -12,6 +12,7 @@ import {
   samplePlan,
   visitLocked,
   whereNow,
+  withStandInNames,
 } from './recovery'
 
 const NOON = 12 * 60
@@ -97,5 +98,22 @@ describe('whereNow', () => {
   })
   it('is the day start before the first piece', () => {
     expect(whereNow(samplePlan(), 8 * 60)).toBe('hotel')
+  })
+})
+
+describe('withStandInNames', () => {
+  it('calls a stand-in by its new place, and nothing else changes', () => {
+    const plan = { activities: [{ id: 'tyn', title: '틴 성모 성당' }, { id: 'sq', title: '구시가지 광장' }] } as never
+    const items = [
+      { id: 'tyn', placeId: 'P_NIC', substituted: true },
+      { id: 'sq', placeId: 'P_SQ' },
+    ]
+    const names = new Map([['P_NIC', { name: '성 니콜라스 교회' }], ['P_SQ', { name: 'Old Town Square' }]])
+    const out = withStandInNames(plan, items, names) as unknown as { activities: { title: string }[] }
+    expect(out.activities.map((a) => a.title)).toEqual(['성 니콜라스 교회', '구시가지 광장'])
+  })
+  it('keeps the plan as is until the names come', () => {
+    const plan = { activities: [{ id: 'tyn', title: '틴 성모 성당' }] } as never
+    expect(withStandInNames(plan, [{ id: 'tyn', placeId: 'P', substituted: true }], new Map())).toBe(plan)
   })
 })

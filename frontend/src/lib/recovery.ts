@@ -51,6 +51,24 @@ export function inputFor(
   }
 }
 
+/** The plan with each stand-in called by its new place (2026-12-03): a piece an earlier patch
+ *  sent elsewhere still has the user's old title ("틴 성모 성당") in the trip, so patching that
+ *  day again showed the old place. `names` are Google's, fetched for this visit only. */
+export function withStandInNames(
+  plan: BuiltPlan,
+  items: readonly { id: string; placeId?: string | null; substituted?: boolean; dropped?: boolean }[],
+  names: ReadonlyMap<string, { name: string }>,
+): BuiltPlan {
+  const renamed = new Map(
+    items.flatMap((it) => {
+      const name = it.substituted && !it.dropped && it.placeId ? names.get(it.placeId)?.name : undefined
+      return name ? [[it.id, name] as const] : []
+    }),
+  )
+  if (renamed.size === 0) return plan
+  return { ...plan, activities: plan.activities.map((a) => (renamed.has(a.id) ? { ...a, title: renamed.get(a.id)! } : a)) }
+}
+
 /** Most extra events one patch takes (backend schemas/recovery.py MAX_MORE_EVENTS). */
 export const MAX_MORE_EVENTS = 4
 

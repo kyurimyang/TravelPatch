@@ -25,6 +25,7 @@ import {
   START_ID,
   samplePlan,
   visitLocked,
+  withStandInNames,
   type RecoveryState,
   type RecoverySource,
 } from '../lib/recovery'
@@ -34,6 +35,7 @@ import { markFlowStart } from '../lib/nav'
 import { ExitLink } from '../components/ExitLink'
 import { closable, minutesLabel, ok, QUICK_ASK, quickResponse, type QuickKind } from '../lib/quick'
 import { useTrip } from '../store/trip'
+import { usePlaceNames } from '../lib/usePlaceNames'
 import './Recover.css'
 
 // Quick buttons build the event by rules, after at most one choice (lib/quick.ts): no LLM call.
@@ -134,6 +136,12 @@ export default function Recover() {
     }
   }, [req])
 
+  // Stand-ins of earlier patches are called by their new place on this screen and the next ones.
+  const dayItems = trip?.days[dayIndex]?.items ?? []
+  const standInNames = usePlaceNames(
+    dayItems.flatMap((it) => (it.substituted && !it.dropped && it.placeId ? [it.placeId] : [])),
+  )
+
   const day: DayState = useSample
     ? { kind: 'ready', plan: samplePlan(), source: 'sample' }
     : notReady
@@ -175,7 +183,8 @@ export default function Recover() {
     )
   }
 
-  const { plan, source } = day
+  const { source } = day
+  const plan: BuiltPlan = source === 'trip' ? withStandInNames(day.plan, dayItems, standInNames) : day.plan
   const activities = plan.activities
   const nowMin = now ?? defaultNow(plan)
   const where =
