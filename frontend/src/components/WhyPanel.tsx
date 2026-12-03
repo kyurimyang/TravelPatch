@@ -45,7 +45,7 @@ export function WhyPanel({ change, titleOf, onRestore, onAdopt, onLock, busy }: 
     const lost = tradeoffs(cf, title)
     return (
       <div className="why why--open" role="group" aria-label="살리면">
-        <p className="why__cost">
+        <p className="why__cost" role="status">
           {lost.length === 0 ? (
             '살려도 다른 조각은 그대로예요'
           ) : (
@@ -85,8 +85,8 @@ export function WhyPanel({ change, titleOf, onRestore, onAdopt, onLock, busy }: 
           원래대로 두기
         </button>
       )}
-      {restore.kind === 'error' && <span className="why__note">계산하지 못했어요. 다시 눌러 주세요.</span>}
-      {restore.kind === 'done' && restore.cf === null && <span className="why__note">살리면 맞는 일정이 없어요</span>}
+      {restore.kind === 'error' && <span className="why__note" role="status">계산하지 못했어요. 다시 눌러 주세요.</span>}
+      {restore.kind === 'done' && restore.cf === null && <span className="why__note" role="status">살리면 맞는 일정이 없어요</span>}
     </div>
   )
 }

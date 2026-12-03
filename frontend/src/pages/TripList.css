@@ -254,7 +254,7 @@
 }
 
 .trip-card__confirm button {
-  min-height: 36px;
+  min-height: 44px; /* touch target (2026-12-03) */
   padding: 0 var(--space-3);
   border: 0;
   background: none;

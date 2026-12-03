@@ -305,7 +305,7 @@
 
 .recover__warn-row button,
 .recover__warn-row a {
-  min-height: 36px;
+  min-height: 44px; /* touch target (2026-12-03) */
   padding: 0;
   border: 0;
   background: none;

@@ -30,7 +30,7 @@
 }
 
 .event-chips__chip {
-  min-height: 36px;
+  min-height: 44px; /* touch target (2026-12-03) */
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -68,7 +68,7 @@
 }
 
 .event-chips__actions button {
-  min-height: 36px;
+  min-height: 44px; /* touch target (2026-12-03) */
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
