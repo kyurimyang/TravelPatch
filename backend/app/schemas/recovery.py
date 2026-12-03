@@ -79,6 +79,9 @@ class Blocker(_Frozen):
         "closed_no_substitute",  # a must is closed and no substitute place was found
         "reservations_clash",  # two fixed bookings cannot both be kept (travel included)
         "meal_out_of_reach",  # a must meal cannot start inside its window (blocking_time = end)
+        "out_of_reach",  # no room left for its shortest length (blocking_time = latest end)
+        "outdoor_in_rain",  # outdoors, and rain covers all the room it has
+        "past_deadline",  # back at the hotel too late even now (activity_id = where the user is)
     ]
     activity_id: str
     blocking_time: int | None = None  # the time that cannot move (a reservation)

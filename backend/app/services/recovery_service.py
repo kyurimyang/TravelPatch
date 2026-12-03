@@ -62,9 +62,10 @@ def run_recovery(inp: RecoveryInput) -> RecoveryResponse:
         # keeps them all (lunch whose window has passed), the day still gets a patch, as before
         # 2026-12-03, rather than a blocker about a piece the user never marked.
         loose = _without_essentials(inp)
-        loose_results = _recover_logged(loose)
-        if loose_results:
-            inp, results = loose, loose_results
+        results = _recover_logged(loose)
+        # Plan or not, go on with the loose day: with no plan, the blockers and the relaxations
+        # must not point at a piece the user never marked (a train already gone).
+        inp = loose
     solver_ms = _elapsed_ms(start)
     candidates = tuple(
         _mark_unknown_substitutes(inp, r.model_copy(update={"solver_ms": solver_ms}))

@@ -11,7 +11,7 @@
 
 .top-bar__logo {
   display: block;
-  /* logo.svg (2026-11-25): felt "Travel" + the denim boarding-pass "Patch" in Baloo 2, drawn
+  /* logo.webp = logo.svg pre-rendered at 3x (2026-12-03: its SVG filters broke on mobile). Design (2026-11-25): felt "Travel" + the denim boarding-pass "Patch" in Baloo 2, drawn
      like the app's patch icons; about 3.4:1 with room for the needle above the ticket. */
   height: 44px;
   width: auto;

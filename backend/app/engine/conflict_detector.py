@@ -3,7 +3,8 @@
 Pure and independent of the solver: it reads the input only. Everything reported is certain
 (a reported blocker means no valid plan exists); anything it cannot prove is left out, so an
 empty result means "no single cause found", not "solvable". Only activities that cannot be
-dropped can block: must tier, or the one the user asked to extend.
+dropped can block: must tier, the one the user asked to extend, one brought back with "살리기"
+(keep_ids) or an essential piece that is not closed (decision 2026-12-03, as the solver).
 """
 
 from itertools import pairwise
@@ -26,7 +27,13 @@ def find_blockers(inp: RecoveryInput) -> list[Blocker]:
     def travel(a: str, b: str) -> int:
         return 0 if a == b else table[frozenset((a, b))]
 
-    musts = {p.activity_id for p in inp.preferences if p.tier == Tier.MUST}
+    closures = {e.activity_id for e in inp.events if isinstance(e, ClosureEvent)}
+    # Never dropped by the solver. A closed essential with no stand-in may go, so it is not here.
+    musts = (
+        {p.activity_id for p in inp.preferences if p.tier == Tier.MUST}
+        | set(inp.keep_ids)
+        | {a.id for a in inp.activities if a.essential and a.id not in closures}
+    )
     extensions = {e.activity_id: e for e in inp.events if isinstance(e, ExtendEvent)}
     rains = [e for e in inp.events if isinstance(e, WeatherEvent)]
     out: list[Blocker] = []
@@ -55,7 +62,10 @@ def find_blockers(inp: RecoveryInput) -> list[Blocker]:
             out.append(Blocker(kind="closed_no_substitute", activity_id=aid))
 
     out += _reservation_clashes(inp, musts, extensions, travel)
-    out += _meals_out_of_reach(inp, musts, travel)
+    meals = _meals_out_of_reach(inp, musts, travel)
+    out += meals
+    out += _out_of_reach(inp, musts, closures, {b.activity_id for b in meals}, travel)
+    out += _past_deadline(inp, travel)
 
     for aid in sorted(extensions):
         target = next(a for a in inp.activities if a.id == aid)
@@ -80,6 +90,13 @@ def _max_extra(inp: RecoveryInput, a: Activity, travel) -> int:
     latest_end = inp.day.end_deadline - travel(a.id, HOTEL_ID)
     if a.close_at is not None:
         latest_end = min(latest_end, a.close_at)
+    # A booking later in the day that cannot move or be dropped bounds it too (sweep 2026-12-03:
+    # a museum stretched into a booked dinner had no explanation).
+    musts = {p.activity_id for p in inp.preferences if p.tier == Tier.MUST} | set(inp.keep_ids)
+    for b in inp.activities:
+        r = b.reservation_time
+        if b.id != a.id and r is not None and r > start and (b.id in musts or b.essential):
+            latest_end = min(latest_end, r - travel(a.id, b.id))
     return max(0, (latest_end - start - planned) // STEP * STEP)
 
 
@@ -132,3 +149,80 @@ def _meals_out_of_reach(inp: RecoveryInput, musts: set[str], travel) -> list[Blo
         if earliest > latest:
             out.append(Blocker(kind="meal_out_of_reach", activity_id=a.id, blocking_time=latest))
     return out
+
+
+def _window(inp: RecoveryInput, a: Activity, travel) -> tuple[int, int]:
+    """Earliest start and latest end any plan could give `a`, other pieces ignored (so a window
+    too small is certain): arrive from where the user is now, not before it opens and, unless the
+    hole may pull pieces ahead, not before its planned start (optimizer_dp, 2026-12-02); end
+    before it closes and in time to get back to the hotel."""
+    ev = inp.event
+    may_pull = any(e.type in ("WEATHER", "RESERVATION_CHANGE") for e in inp.events)
+    earliest = max(inp.now + travel(ev.location_id, a.id), a.open_at or 0)
+    if not may_pull:
+        earliest = max(earliest, a.planned_start)
+    earliest = -(-earliest // STEP) * STEP
+    latest_end = inp.day.end_deadline - travel(a.id, HOTEL_ID)
+    if a.close_at is not None:
+        latest_end = min(latest_end, a.close_at)
+    return earliest, latest_end
+
+
+def _out_of_reach(
+    inp: RecoveryInput, musts: set[str], closures: set[str], already: set[str], travel
+) -> list[Blocker]:
+    """A piece that cannot be dropped (not booked, not under way, nothing to replace it) with no
+    room left for even its shortest length: its time has passed, or it would close first
+    (sweep 2026-12-03: "꼭" pieces inside a 3-hour delay). Outdoors, rain is cut out of the room.
+    """
+    ev = inp.event
+    replaced = {s.replaces for s in inp.substitutes}
+    rains = [
+        (e.start_time, e.end_time if e.end_time is not None else MINUTES_PER_DAY)
+        for e in inp.events
+        if isinstance(e, WeatherEvent)
+    ]
+    out: list[Blocker] = []
+    for a in sorted(inp.activities, key=lambda a: a.id):
+        if (
+            a.id not in musts
+            or a.id in already
+            or a.id in closures
+            or a.reservation_time is not None
+            or a.id == ev.location_id
+            or a.id in replaced
+        ):
+            continue
+        earliest, latest_end = _window(inp, a, travel)
+        if latest_end - earliest < a.min_duration:
+            out.append(Blocker(kind="out_of_reach", activity_id=a.id, blocking_time=latest_end))
+        elif a.outdoor is True and rains:
+            if _longest_dry(earliest, latest_end, rains) < a.min_duration:
+                out.append(Blocker(kind="outdoor_in_rain", activity_id=a.id))
+    return out
+
+
+def _longest_dry(start: int, end: int, rains: list[tuple[int, int]]) -> int:
+    """Longest stretch of [start, end) with no rain."""
+    best, t = 0, start
+    for r_start, r_end in sorted(rains):
+        if r_end <= t:
+            continue
+        if r_start >= end:
+            break
+        best = max(best, min(r_start, end) - t)
+        t = max(t, r_end)
+    return max(best, end - t)
+
+
+def _past_deadline(inp: RecoveryInput, travel) -> list[Blocker]:
+    """Even going straight back from where the user is now misses the back-at-hotel time."""
+    ev = inp.event
+    back = inp.now + travel(ev.location_id, HOTEL_ID)
+    if back > inp.day.end_deadline:
+        return [
+            Blocker(
+                kind="past_deadline", activity_id=ev.location_id, blocking_time=inp.day.end_deadline
+            )
+        ]
+    return []
