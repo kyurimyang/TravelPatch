@@ -111,39 +111,6 @@
   font-size: var(--text-xl);
 }
 
-.patchwork__patches {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.patchwork__patch {
-  display: grid;
-  min-height: 44px;
-  color: inherit;
-  text-decoration: none;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-base);
-}
-
-.patchwork__date {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--tp-denim-deep);
-}
-
-.patchwork__what {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-
 .patchwork__badges h2,
 .patchwork__book h2 {
   margin: 0 0 var(--space-2);

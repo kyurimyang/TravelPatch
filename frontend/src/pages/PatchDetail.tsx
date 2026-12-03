@@ -5,9 +5,11 @@ import { StateCard } from '../components/StateCard'
 import { useFlowTitle } from '../layout/flowTitle'
 import { holeArt } from '../lib/holeArt'
 import { goBack } from '../lib/nav'
+import { byTime, changeLine } from '../lib/patchLine'
 import type { PatchChange, SavedPatch } from '../lib/patches'
 import { strategyLabel } from '../lib/strategy'
-import { formatDate, formatSlot } from '../lib/time'
+import { formatDate } from '../lib/time'
+import { usePlaceNames } from '../lib/usePlaceNames'
 import { deviceNow } from '../lib/today'
 import { useTrip, type Trip } from '../store/trip'
 import './PatchDetail.css'
@@ -23,16 +25,6 @@ function undoBlock(trip: Trip, patch: SavedPatch, today: string): string | null 
   return null
 }
 
-function changeLine(c: PatchChange): string {
-  if (c.op === 'drop') return c.before ? `${formatSlot(c.before.start, c.before.end)} · 이날은 뺐어요` : '이날은 뺐어요'
-  if (c.op === 'add') return c.after ? `새로 넣었어요 · ${formatSlot(c.after.start, c.after.end)}` : '새로 넣었어요'
-  if (c.op === 'substitute') return c.after ? `근처 다른 곳으로 · ${formatSlot(c.after.start, c.after.end)}` : '근처 다른 곳으로'
-  if (c.before && c.after) {
-    return `${formatSlot(c.before.start, c.before.end)} → ${formatSlot(c.after.start, c.after.end)}`
-  }
-  return c.after ? formatSlot(c.after.start, c.after.end) : ''
-}
-
 export default function PatchDetail() {
   const { id, patchId } = useParams()
   const navigate = useNavigate()
@@ -46,6 +38,10 @@ export default function PatchDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trip?.id])
   useFlowTitle('덧댄 패치')
+  // A stand-in is called by its new place (ids only in the trip: names for this visit).
+  const names = usePlaceNames(
+    patch ? patch.changes.flatMap((c) => (c.op === 'substitute' && c.after?.placeId ? [c.after.placeId] : [])) : [],
+  )
 
   if (!trip || !patch) {
     return (
@@ -68,9 +64,7 @@ export default function PatchDetail() {
   const dayIndex = trip.days.findIndex((d) => d.date === patch.date)
   const items = new Map((trip.days[dayIndex]?.items ?? []).map((it) => [it.id, it]))
   const titleOf = (c: PatchChange) => items.get(c.itemId)?.title ?? c.added?.title ?? '조각'
-  const changes = [...patch.changes].sort(
-    (a, b) => (a.after?.start ?? a.before?.start ?? 0) - (b.after?.start ?? b.before?.start ?? 0),
-  )
+  const changes = byTime(patch.changes)
   const blocked = undoBlock(trip, patch, now.date)
   const savedAt = new Date(patch.savedAt)
   const savedTime = Number.isNaN(savedAt.getTime())
@@ -115,7 +109,7 @@ export default function PatchDetail() {
                 <span className="patch-detail__op tp-tagstitch">{OP_LABEL[c.op]}</span>
                 <span className="patch-detail__text">
                   <b>{c.op === 'drop' ? <s>{titleOf(c)}</s> : titleOf(c)}</b>
-                  <span>{changeLine(c)}</span>
+                  <span>{changeLine(c, c.after?.placeId ? names.get(c.after.placeId)?.name : null)}</span>
                 </span>
               </li>
             ))}

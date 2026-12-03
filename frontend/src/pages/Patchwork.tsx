@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { OP_LABEL } from '../components/DiffRow'
+import { PatchTabs } from '../components/PatchTabs'
 import { CATEGORY_LABEL, categoryIcon } from '../lib/category'
 import { tripKept } from '../lib/kept'
-import type { SavedPatch } from '../lib/patches'
 import { tripLength } from '../lib/time'
 import { deviceNow, tripPhase } from '../lib/today'
 import { useTrip, type Category, type Trip } from '../store/trip'
@@ -12,9 +10,6 @@ import './Patchwork.css'
 
 // Light fabrics only: the quilt frame is indigo, so a dark weave would vanish into it.
 const FABRICS = ['check', 'stripe', 'dot', 'plaid', 'butterfloral', 'hempweave', 'redfloral'] as const
-// Which change a patch is "about", most telling first.
-const OP_RANK = ['substitute', 'drop', 'shrink', 'move', 'extend', 'add'] as const
-
 type Badge = { id: string; name: string; hint: string; goal: string; got: (trips: Trip[], today: string) => boolean }
 const allPatches = (trips: Trip[]) => trips.flatMap((t) => t.patches)
 const BADGES: Badge[] = [
@@ -29,13 +24,6 @@ const BADGES: Badge[] = [
 ]
 const BOOK: Category[] = ['sightseeing', 'meal', 'cafe', 'shopping', 'transport', 'other']
 
-
-function mainOp(p: SavedPatch): string {
-  const op = OP_RANK.find((o) => p.changes.some((c) => c.op === o))
-  return op ? OP_LABEL[op] : '유지'
-}
-
-const shortDate = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`
 
 export default function Patchwork() {
   const { trips } = useTrip()
@@ -89,18 +77,8 @@ export default function Patchwork() {
             <b>{t.patches.length}개</b>
           </div>
         </div>
-        <ul className="patchwork__patches">
-          {t.patches.map((p) => (
-            <li key={p.id}>
-              {/* Opens the patch again: what changed, "실 풀기" (pages/PatchDetail). */}
-              <Link className="patchwork__patch" to={`/trips/${t.id}/patches/${p.id}`}>
-                <span className="patchwork__date">{shortDate(p.date)}</span>
-                <span className="patchwork__what">{p.chips.length ? p.chips.join(' · ') : '구멍 난 날'}</span>
-                <span className="patchwork__op">{mainOp(p)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {/* One tab a patch, what it changed under it; "자세히 보기" opens it (pages/PatchDetail). */}
+        <PatchTabs trip={t} />
       </article>
     )
   }

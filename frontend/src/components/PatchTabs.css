@@ -1,0 +1,128 @@
+/* The patch book's patches as tabs (2026-12-03): same tags as "이날의 조각" (DayPieces.css). */
+.patch-tabs__tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4)) var(--space-2);
+  padding: 2px var(--space-4) var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.patch-tabs__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.patch-tabs__tabs button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1.5px solid var(--tp-hemp);
+  border-radius: 999px;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.patch-tabs__tabs button[aria-selected='true'] {
+  border-color: var(--tp-indigo);
+  background: var(--tp-indigo);
+  color: #fff;
+}
+
+.patch-tabs__hole {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+  color: var(--tp-denim-deep);
+}
+
+.patch-tabs__changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.patch-tabs__changes li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+
+/* Same hand-written label and op colours as the diff rows (tokens.css --op-*), word included. */
+.patch-tabs__op {
+  min-width: 3em;
+  padding: 0 var(--space-2);
+  border: 1.5px dashed var(--op-edge);
+  border-radius: var(--radius-sm);
+  background: var(--op-bg);
+  color: var(--op-fg);
+  font-family: var(--font-label);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: center;
+}
+
+.patch-tabs__op--keep {
+  --op-bg: var(--op-keep-bg);
+  --op-fg: var(--op-keep-fg);
+  --op-edge: var(--op-keep-edge);
+}
+
+.patch-tabs__op--move {
+  --op-bg: var(--op-move-bg);
+  --op-fg: var(--op-move-fg);
+  --op-edge: var(--op-move-edge);
+}
+
+.patch-tabs__op--shrink {
+  --op-bg: var(--op-shrink-bg);
+  --op-fg: var(--op-shrink-fg);
+  --op-edge: var(--op-shrink-edge);
+}
+
+.patch-tabs__op--drop {
+  --op-bg: var(--op-drop-bg);
+  --op-fg: var(--op-drop-fg);
+  --op-edge: var(--op-drop-edge);
+}
+
+.patch-tabs__op--substitute {
+  --op-bg: var(--op-substitute-bg);
+  --op-fg: var(--op-substitute-fg);
+  --op-edge: var(--op-substitute-edge);
+}
+
+.patch-tabs__op--extend {
+  --op-bg: var(--op-extend-bg);
+  --op-fg: var(--op-extend-fg);
+  --op-edge: var(--op-extend-edge);
+}
+
+.patch-tabs__op--add {
+  --op-bg: var(--op-add-bg);
+  --op-fg: var(--op-add-fg);
+  --op-edge: var(--op-add-edge);
+}
+
+.patch-tabs__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.patch-tabs__text span {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.patch-tabs__more {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--tp-indigo);
+}
