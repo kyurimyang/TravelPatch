@@ -80,3 +80,25 @@ def improve_order(
         if result is not None and result.rc_total < best.rc_total - EPS:
             best = result
     return best if best.rc_total <= base.rc_total * (1 - min_gain) else base
+
+
+# Relocations a rescue tries on top of every adjacent swap (counted, not timed, as above).
+RESCUE_RELOCATES = 6
+
+
+def rescue_order(
+    inp: RecoveryInput, strategy: Strategy, max_relocates: int = RESCUE_RELOCATES
+) -> RecoveryResult | None:
+    """When no strategy has a plan in the original order (sweep 2026-12-03). improve_order only
+    starts from a plan, so a day that needed one piece moved after a booking came back with
+    "no plan" although one existed. Tries every adjacent swap and the best-ranked relocations;
+    the cheapest plan that passes the validator wins (ties: the earlier try). Only paid on a
+    day with no plan at all, so the budget is wider than improve_order's."""
+    order = original_order(inp)
+    tries = _ranked_swaps(inp, order) + _ranked_relocates(inp, order)[:max_relocates]
+    best: RecoveryResult | None = None
+    for move in tries:
+        result = solve_candidate(inp, strategy, _apply(order, move))
+        if result is not None and (best is None or result.rc_total < best.rc_total - EPS):
+            best = result
+    return best

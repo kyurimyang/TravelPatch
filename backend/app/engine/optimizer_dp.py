@@ -208,6 +208,12 @@ def solve_fixed_order(
                     else:
                         # A later start only adds D_time and delay: the first allowed one.
                         starts = [first]
+                    if opt.outdoor and not dense_starts:
+                        # Outdoors, also right when a shower stops (sweep 2026-12-03): with only
+                        # the first allowed start, a must outdoors whose planned time is in the
+                        # rain had no start at all, so the whole day came back "no plan".
+                        dry = {_round_up(r_end) for _, r_end in constraints.rains}
+                        starts = sorted({*starts, *(d for d in dry if d >= first)})
                 booked = opt.substitute is None and a.reservation_time is not None
                 if a.category == Category.MEAL and not booked:
                     # Hard: a meal (or its substitute) starts near when it was planned (A3).

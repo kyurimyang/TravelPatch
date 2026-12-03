@@ -23,7 +23,11 @@ def relaxations(
             p.model_copy(update={"tier": Tier.NICE}) if p.activity_id == pref.activity_id else p
             for p in inp.preferences
         )
-        results = recover(inp.model_copy(update={"preferences": prefs}), strategies, limit=1)
+        # No wide order search per must (sweep 2026-12-03: 6 s on a failing day); the plain
+        # search is enough to say which must stands in the way.
+        results = recover(
+            inp.model_copy(update={"preferences": prefs}), strategies, limit=1, rescue=False
+        )
         if results:
             found.append(
                 Relaxation(

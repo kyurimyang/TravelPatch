@@ -187,11 +187,28 @@ def test_a_queue_does_not_count_as_shrinking_or_growing_the_lunch():
 
 
 def test_rain_can_send_an_outdoor_piece_to_a_known_indoor_place():
-    rain = WeatherEvent(occurred_at=NOW, start_time=600, end_time=720)
+    # Rain the rest of the day: waiting it out is no option (since 2026-12-03 the solver also
+    # tries "right after the rain", see the next test).
+    rain = WeatherEvent(occurred_at=NOW, start_time=600)
     inp = _with_sub(_day(rain), outdoor=False)
     harajuku = _balanced(inp)["harajuku"]
     assert harajuku.op == Op.SUBSTITUTE and harajuku.substitute_id == "sub_harajuku_1"
     assert validate(inp, tuple(_balanced(inp).values())) == []
+
+
+def test_an_outdoor_piece_may_wait_for_the_rain_to_stop():
+    # Sweep 2026-12-03: an outdoor piece planned inside a shower, with no stand-in, had no start
+    # at all (only "as soon as possible" was tried, and that was raining too).
+    rain = WeatherEvent(occurred_at=NOW, start_time=600, end_time=720)
+    inp = _day(rain)
+    results = recover(inp)
+    assert results, "the day must still have a plan after the shower"
+    for r in results:
+        harajuku = next(c for c in r.changes if c.activity_id == "harajuku")
+        if harajuku.after is not None and harajuku.op != Op.SUBSTITUTE:
+            end = harajuku.after.end
+            assert harajuku.after.start >= 720 or end <= 600, r.strategy
+        assert validate(inp, r.changes) == []
 
 
 def test_rain_never_sends_it_to_a_place_of_unknown_kind():

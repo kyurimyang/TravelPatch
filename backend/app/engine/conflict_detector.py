@@ -12,7 +12,7 @@ from itertools import pairwise
 from app.engine.constraint_builder import solver_view
 from app.engine.presets import MEAL_WINDOW_MINUTES
 from app.schemas.enums import Category, Tier
-from app.schemas.events import ClosureEvent, ExtendEvent, WeatherEvent
+from app.schemas.events import ClosureEvent, ExtendEvent, WaitEvent, WeatherEvent
 from app.schemas.models import HOTEL_ID, MINUTES_PER_DAY, Activity
 from app.schemas.recovery import Blocker, RecoveryInput
 
@@ -184,22 +184,31 @@ def _out_of_reach(
         for e in inp.events
         if isinstance(e, WeatherEvent)
     ]
+    waits = {e.activity_id: e.minutes for e in inp.events if isinstance(e, WaitEvent)}
     out: list[Blocker] = []
     for a in sorted(inp.activities, key=lambda a: a.id):
         if (
             a.id not in musts
             or a.id in already
             or a.id in closures
-            or a.reservation_time is not None
             or a.id == ev.location_id
             or a.id in replaced
         ):
             continue
         earliest, latest_end = _window(inp, a, travel)
-        if latest_end - earliest < a.min_duration:
+        if a.reservation_time is not None:
+            # A booking starts at its time (reserved_in_past covers getting there); it may still
+            # end too late: moved past the back-at-hotel time, or a queue before it.
+            earliest = a.reservation_time
+        # A booked slot keeps its planned length (optimizer_dp._durations); others may shrink.
+        shortest = (
+            a.planned_end - a.planned_start if a.reservation_time is not None else a.min_duration
+        )
+        if latest_end - earliest < shortest + waits.get(a.id, 0):
             out.append(Blocker(kind="out_of_reach", activity_id=a.id, blocking_time=latest_end))
         elif (
-            a.outdoor is True
+            a.reservation_time is None
+            and a.outdoor is True
             and rains
             and _longest_dry(earliest, latest_end, rains) < a.min_duration
         ):

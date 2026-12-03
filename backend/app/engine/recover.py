@@ -6,7 +6,7 @@ from app.engine.candidate import (
     strategy_rules,
 )
 from app.engine.constraint_builder import solver_view
-from app.engine.local_search import improve_order
+from app.engine.local_search import improve_order, rescue_order
 from app.engine.presets import SHOWN_CANDIDATES, STRATEGIES, Strategy
 from app.engine.reasons import explain_changes
 from app.schemas.enums import Wish
@@ -21,6 +21,7 @@ def recover(
     max_tries: int | None = None,
     discards: list[Discard] | None = None,
     limit: int | None = SHOWN_CANDIDATES,
+    rescue: bool = True,
 ) -> list[RecoveryResult]:
     """Distinct candidates that passed the independent validator, one per strategy at most.
 
@@ -37,6 +38,7 @@ def recover(
 
     `discards`, when given, collects the candidates the validator rejected (for the log).
     `limit` keeps the first candidate and then the ones most unlike those kept (None: all).
+    `rescue`: with no plan at all, try a wider order search first (local_search.rescue_order).
     """
     order = original_order(inp)
     results: list[RecoveryResult] = []
@@ -60,6 +62,16 @@ def recover(
             inp, result.changes, strategy.min_buffer, **strategy_rules(strategy)
         )
         results.append(result.model_copy(update={"changes": explained}))
+    if rescue and not results and inp.event.type != "MUST_VISIT":
+        # No plan in the original order for any strategy: a wider order search before saying
+        # "no plan" (sweep 2026-12-03). The first strategy that may reorder, by the same rules.
+        searcher = next((s for s in strategies if s.searches_order), None)
+        rescued = rescue_order(inp, searcher) if searcher is not None else None
+        if rescued is not None:
+            explained = explain_changes(
+                inp, rescued.changes, searcher.min_buffer, **strategy_rules(searcher)
+            )
+            results.append(rescued.model_copy(update={"changes": explained}))
     if Wish.REST not in inp.wishes:
         results = [r for r in results if not _just_later(r, results)]
     return _most_distinct(results, limit)
