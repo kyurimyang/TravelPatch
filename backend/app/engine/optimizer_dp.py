@@ -95,7 +95,8 @@ def solve_fixed_order(
 ) -> Solution | None:
     """`dense_starts` tries every 5-minute start (slow): used by tests to check the pruning.
 
-    `no_drop` lists activities that must survive (counterfactual "what if we keep X?").
+    `no_drop` lists activities that must survive (counterfactual "what if we keep X?"), on top
+    of the input's own: `keep_ids` (restored earlier) and `essential` pieces.
     `reservation_buffer` / `no_drop_categories` are a strategy's own hard rules (presets).
     """
     inp = solver_view(inp)  # the event applied, e.g. a booking moved to its new time
@@ -166,7 +167,11 @@ def solve_fixed_order(
                 tier != Tier.MUST
                 and extend == 0
                 and act_id not in no_drop
+                and act_id not in inp.keep_ids
                 and a.category not in no_drop_categories
+                # An essential piece is only dropped when it cannot happen at all (closed, no
+                # stand-in): never because dropping is cheap (decision 2026-12-03).
+                and (not a.essential or not options)
             )
             if droppable:  # asked-for extensions are never dropped
                 drop_cost = (

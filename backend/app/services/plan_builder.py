@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from app.schemas.enums import Category, TimeRigidity
 from app.schemas.models import HOTEL_ID, START_ID, Activity, Day, Preference, TravelTime
 from app.schemas.plan import BuiltPlan, PlanRequest, PlanWarning
+from app.services.essential import is_essential
 from app.services.opening_hours import hours_for_weekday
 from app.services.place_kind import place_outdoor, place_walking
 from app.services.places_client import GooglePlacesClient, PlaceDetails
@@ -122,6 +123,7 @@ def build_plan(
                 open_at=hours.open_at if known else None,
                 close_at=hours.close_at if known else None,
                 reservation_time=it.reservation_time,
+                essential=is_essential(it.title, it.category),
             )
         )
         preferences.append(

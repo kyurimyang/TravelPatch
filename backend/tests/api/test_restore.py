@@ -86,4 +86,4 @@ def test_when_no_valid_plan_keeps_it_the_answer_is_null_not_an_error() -> None:
         "/recoveries/restore", json={"input": raw, "strategy": "balanced", "activity_id": "a2"}
     )
     assert res.status_code == 200
-    assert res.json() == {"counterfactual": None}
+    assert res.json() == {"counterfactual": None, "used_input": None}

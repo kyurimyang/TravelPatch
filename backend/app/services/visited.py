@@ -62,5 +62,6 @@ def apply_visited(inp: RecoveryInput, visited: Iterable[str]) -> RecoveryInput:
     data["activities"] = [a for a in data["activities"] if a["id"] not in gone]
     data["preferences"] = [p for p in data["preferences"] if p["activity_id"] not in gone]
     data["substitutes"] = [s for s in data["substitutes"] if s["id"] not in subs_gone]
+    data["keep_ids"] = [k for k in data["keep_ids"] if k not in gone]
     data["travel"] = [t for t in travel if t["a"] not in out_nodes and t["b"] not in out_nodes]
     return RecoveryInput.model_validate(data)

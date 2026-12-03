@@ -57,6 +57,14 @@ def run_recovery(inp: RecoveryInput) -> RecoveryResponse:
     """
     start = time.perf_counter()
     results = _recover_logged(inp)
+    if not results and any(a.essential for a in inp.activities):
+        # The essentials were set by rules, not by the user (services/essential.py): when no plan
+        # keeps them all (lunch whose window has passed), the day still gets a patch, as before
+        # 2026-12-03, rather than a blocker about a piece the user never marked.
+        loose = _without_essentials(inp)
+        loose_results = _recover_logged(loose)
+        if loose_results:
+            inp, results = loose, loose_results
     solver_ms = _elapsed_ms(start)
     candidates = tuple(
         _mark_unknown_substitutes(inp, r.model_copy(update={"solver_ms": solver_ms}))
@@ -67,6 +75,11 @@ def run_recovery(inp: RecoveryInput) -> RecoveryResponse:
     return RecoveryResponse(
         candidates=candidates, blockers=blockers, relaxations=relaxed, used_input=inp
     )
+
+
+def _without_essentials(inp: RecoveryInput) -> RecoveryInput:
+    acts = tuple(a.model_copy(update={"essential": False}) for a in inp.activities)
+    return inp.model_copy(update={"activities": acts})
 
 
 def run_restore(req: RestoreRequest) -> RestoreResponse:
@@ -86,4 +99,9 @@ def run_restore(req: RestoreRequest) -> RestoreResponse:
             req.input, cf.result.model_copy(update={"solver_ms": _elapsed_ms(start)})
         )
         cf = cf.model_copy(update={"result": timed})
+        # The restore is part of the input from now on (decision 2026-12-03): the next lock or
+        # restore starts from it, so X is not dropped again behind the user's back.
+        keep = (*req.input.keep_ids, req.activity_id)
+        kept = req.input.model_copy(update={"keep_ids": tuple(dict.fromkeys(keep))})
+        return RestoreResponse(counterfactual=cf, used_input=kept)
     return RestoreResponse(counterfactual=cf)

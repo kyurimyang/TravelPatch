@@ -48,6 +48,10 @@ class Activity(_Frozen):
     open_at: int | None = Field(default=None, ge=0, le=MINUTES_PER_DAY)
     close_at: int | None = Field(default=None, ge=0, le=MINUTES_PER_DAY)
     reservation_time: int | None = Field(default=None, ge=0, le=MINUTES_PER_DAY)
+    # A piece the day cannot do without whatever its tier (decision 2026-12-03): a meal, the
+    # hotel check-in / luggage, a train or flight. Never dropped; it may still move, shrink to
+    # min_duration or be substituted. Set by rules upstream (services/essential.py), not asked.
+    essential: bool = False
 
     @property
     def ideal_duration(self) -> int:

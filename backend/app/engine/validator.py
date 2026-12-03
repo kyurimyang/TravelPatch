@@ -434,6 +434,27 @@ def _check_no_drop_categories(
     ]
 
 
+def _check_kept(inp: RecoveryInput, changes: tuple[RecoveryChange, ...]) -> list[Violation]:
+    # Shared by every plan (decision 2026-12-03): a piece brought back with "살리기" (keep_ids)
+    # is never dropped; an essential piece only when it cannot happen at all, i.e. it is closed
+    # and nothing can stand in for it. Read from the input here, not from the solver.
+    closed = {e.activity_id for e in inp.events if isinstance(e, ClosureEvent)}
+    replaceable = {s.replaces for s in inp.substitutes}
+    essential = {a.id for a in inp.activities if a.essential}
+    keep = set(inp.keep_ids)
+    out: list[Violation] = []
+    for c in sorted(changes, key=lambda c: c.activity_id):
+        if c.op != Op.DROP:
+            continue
+        if c.activity_id in keep:
+            out.append(Violation(kind="no_drop", activity_id=c.activity_id, detail="restored"))
+        elif c.activity_id in essential and (
+            c.activity_id not in closed or c.activity_id in replaceable
+        ):
+            out.append(Violation(kind="no_drop", activity_id=c.activity_id, detail="essential"))
+    return out
+
+
 def _check_reservation_buffer(
     inp: RecoveryInput, info: dict[str, _Info], placed: list[RecoveryChange], buffer: int
 ) -> list[Violation]:
@@ -488,6 +509,7 @@ def validate(
         *_check_past(inp, changes),
         *_check_meal_window(inp, info, changes),
         *_check_must_kept(info, changes),
+        *_check_kept(inp, changes),
         *_check_closure(inp, changes),
         *_check_each_activity(inp, info, placed),
         *_check_wait(inp, info, placed),

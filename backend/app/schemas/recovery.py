@@ -153,6 +153,9 @@ class RecoveryInput(_Frozen):
     # Same occurred_at and location_id as `event`; MUST_VISIT only as `event` itself.
     more_events: tuple[DisruptionEvent, ...] = Field(default=(), max_length=MAX_MORE_EVENTS)
     wishes: tuple[Wish, ...] = Field(default=(), max_length=len(Wish))
+    # Pieces the user brought back with "살리기" (decision 2026-12-03): never dropped again in
+    # this hole, so a later lock or restore builds on them. Carried in `used_input` like locks.
+    keep_ids: tuple[str, ...] = Field(default=(), max_length=MAX_ACTIVITIES)
 
     @property
     def events(self) -> tuple[DisruptionEvent, ...]:
@@ -174,6 +177,9 @@ class RecoveryInput(_Frozen):
             raise ValueError("duplicate preference for an activity")
         if set(pref_ids) != set(ids):
             raise ValueError("every activity needs exactly one preference")
+        unknown_keep = set(self.keep_ids) - set(ids)
+        if unknown_keep:
+            raise ValueError(f"keep_ids references unknown activity: {sorted(unknown_keep)}")
         target = getattr(self.event, "activity_id", None)
         if target is not None and self.event.type != "MUST_VISIT" and target not in ids:
             raise ValueError(f"event references unknown activity: {target}")
@@ -275,3 +281,6 @@ class RestoreRequest(_Frozen):
 
 class RestoreResponse(_Frozen):
     counterfactual: Counterfactual | None  # None: no valid plan keeps X
+    # The input with X added to keep_ids: sent back by the client for the next restore or lock,
+    # so this restore is not lost (2026-12-03). None when there is no plan that keeps X.
+    used_input: "RecoveryInput | None" = None
