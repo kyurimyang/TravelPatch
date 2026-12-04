@@ -106,3 +106,27 @@ def test_a_guest_ip_never_reaches_the_database_as_is() -> None:
     assert db.params["p_subject"] == pseudonymize("ip:203.0.113.7", "k")
     assert pseudonymize("ip:203.0.113.7", "other key") != db.params["p_subject"]
     assert pseudonymize("user:u1", "k") == "user:u1"  # deleted by id on withdrawal
+
+
+# --- Limits from the environment (QA 2026-12-04: a class demo shares one campus IP) ----------
+
+
+def test_env_raises_a_limit_without_a_deploy(monkeypatch) -> None:
+    from app.services.guest_quota import LIMITS, limits_from_env
+
+    monkeypatch.setenv("GUEST_LLM_PER_IP", "200")
+    monkeypatch.setenv("GUEST_PLACES_TOTAL", "5000")
+    limits = limits_from_env()
+    assert limits[Kind.LLM].per_ip == 200
+    assert limits[Kind.LLM].total == LIMITS[Kind.LLM].total  # untouched
+    assert limits[Kind.PLACES].total == 5000
+    assert limits[Kind.PLACES].per_ip == LIMITS[Kind.PLACES].per_ip
+
+
+def test_env_values_that_are_not_a_count_keep_the_default(monkeypatch) -> None:
+    from app.services.guest_quota import LIMITS, limits_from_env
+
+    monkeypatch.setenv("GUEST_LLM_PER_IP", "lots")
+    monkeypatch.setenv("GUEST_PLACES_PER_IP", "0")
+    monkeypatch.setenv("USER_LLM_PER_DAY", "-3")
+    assert limits_from_env() == LIMITS

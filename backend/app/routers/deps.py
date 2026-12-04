@@ -10,7 +10,7 @@ from fastapi import Depends, Header, HTTPException, Request
 from app.llm.provider import LLMConfigError, LLMProvider, OpenAIProvider, interpret_provider
 from app.services.auth import AuthConfigError, AuthError, TokenVerifier, get_verifier
 from app.services.coord_cache import CoordCache, table_store
-from app.services.guest_quota import GuestQuota, Kind, store_from_env
+from app.services.guest_quota import GuestQuota, Kind, limits_from_env, store_from_env
 from app.services.places_client import GooglePlacesClient, PlacesConfigError
 from app.services.routes_client import GoogleRoutesClient, RoutesConfigError, routes_enabled
 
@@ -117,7 +117,7 @@ def get_guest_quota() -> GuestQuota:
     except Exception:  # QUOTA_STORE=supabase but no keys: still limited, in memory
         log.warning("QUOTA_STORE is set but the database is not configured", exc_info=True)
         store = None
-    return GuestQuota(store=store)
+    return GuestQuota(limits=limits_from_env(), store=store)
 
 
 def _client_ip(request: Request) -> str:

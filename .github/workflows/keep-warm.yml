@@ -1,0 +1,21 @@
+# Keep the free Render API awake during the day (QA 2026-12-04). Render's free plan sleeps after
+# 15 idle minutes, and the first visitor then waits tens of seconds. Every 10 minutes, 08:00-24:00
+# KST only: about 16 h a day, so the account's 750 free hours a month still cover it.
+# GitHub may run a scheduled job a few minutes late; the app also wakes the server when it opens
+# (frontend/src/api/http.ts wakeServer). Run it by hand before a demo: Actions -> keep-warm -> Run.
+name: keep-warm
+
+on:
+  schedule:
+    - cron: "*/10 23,0-14 * * *" # UTC; = 08:00-23:59 in Seoul
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /health through the app's own address
+        run: curl --silent --show-error --fail --max-time 120 --retry 2 https://travel-patch.vercel.app/api/health

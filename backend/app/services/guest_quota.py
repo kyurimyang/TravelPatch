@@ -52,6 +52,50 @@ LIMITS: dict[Kind, Limit] = {
 
 GUESTS = "guests"  # the subject that counts all guests together
 
+# The host can raise or lower a limit without a deploy (QA 2026-12-04): a class demo puts every
+# guest behind one campus IP, so 20 LLM calls per IP run out in minutes. Unset or not a whole
+# number above 0 = the value above.
+ENV_LIMITS: dict[Kind, dict[str, str]] = {
+    Kind.LLM: {
+        "per_ip": "GUEST_LLM_PER_IP",
+        "total": "GUEST_LLM_TOTAL",
+        "per_user": "USER_LLM_PER_DAY",
+    },
+    Kind.PLACES: {
+        "per_ip": "GUEST_PLACES_PER_IP",
+        "total": "GUEST_PLACES_TOTAL",
+        "per_user": "USER_PLACES_PER_DAY",
+    },
+}
+
+
+def _env_count(name: str) -> int | None:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return None
+    try:
+        value = int(raw)
+    except ValueError:
+        log.warning("%s=%r is not a whole number: using the default", name, raw)
+        return None
+    if value <= 0:
+        log.warning("%s=%r must be above 0: using the default", name, raw)
+        return None
+    return value
+
+
+def limits_from_env(base: dict[Kind, Limit] = LIMITS) -> dict[Kind, Limit]:
+    """`base` with any limit the environment sets (ENV_LIMITS) put in its place."""
+    out: dict[Kind, Limit] = {}
+    for kind, limit in base.items():
+        fields = limit.model_dump()
+        for field, name in ENV_LIMITS[kind].items():
+            value = _env_count(name)
+            if value is not None:
+                fields[field] = value
+        out[kind] = Limit(**fields)
+    return out
+
 
 def _utc_today() -> date:
     return datetime.now(UTC).date()

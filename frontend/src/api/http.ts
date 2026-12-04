@@ -26,6 +26,23 @@ export const LLM_TIMEOUT_MS = 60_000
 
 export type RequestOptions = { timeoutMs?: number }
 
+/** How long a sleeping server may take to wake (Render's free plan sleeps after 15 idle minutes
+ * and takes tens of seconds to start). Draft value. */
+export const WAKE_TIMEOUT_MS = 90_000
+
+let waking: Promise<void> | null = null
+
+/** Wake the API server as the app opens (QA 2026-12-04): the user reads the first screen while
+ * it starts, and the first real call waits for it instead of timing out at 20 s on a cold
+ * server. Never fails: an unreachable server shows up on the real call, with its own message. */
+export function wakeServer(): Promise<void> {
+  waking ??= fetch('/api/health', { signal: AbortSignal.timeout(WAKE_TIMEOUT_MS) }).then(
+    () => undefined,
+    () => undefined,
+  )
+  return waking
+}
+
 /** A signed-in user's token, so the server does not count the call against the guest limit
  * (decision 2026-11-22). getSession() refreshes an expired token before handing it over. */
 async function authHeader(): Promise<Record<string, string>> {
@@ -45,6 +62,9 @@ export function accessMessage(e: unknown): string | null {
 }
 
 async function fetchWithTimeout(path: string, init: RequestInit, ms: number): Promise<Response> {
+  // A call's own clock starts once the server is up (only while the wake-up started by the
+  // app is still on its way; tests and later calls go straight through).
+  if (waking) await waking
   const headers = { ...(init.headers as Record<string, string> | undefined), ...(await authHeader()) }
   init = { ...init, headers }
   const ctrl = new AbortController()

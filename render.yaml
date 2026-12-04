@@ -33,3 +33,14 @@ services:
       # reset the limits. Apply 0006 before deploying this.
       - key: QUOTA_STORE
         value: supabase
+      # Daily limits, changeable here without a deploy (services/guest_quota.ENV_LIMITS). Empty =
+      # the code's default (guest LLM 20/IP, 300 total; Places 60/IP, 1000 total). Raise the
+      # per-IP ones for a class demo: every guest on the campus Wi-Fi shares one IP.
+      - key: GUEST_LLM_PER_IP
+        sync: false
+      - key: GUEST_LLM_TOTAL
+        sync: false
+      - key: GUEST_PLACES_PER_IP
+        sync: false
+      - key: GUEST_PLACES_TOTAL
+        sync: false
