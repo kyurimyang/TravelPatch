@@ -24,7 +24,7 @@ function ChangeLine({ change, substituteTitle }: { change: RecoveryChange; subst
   if (op === 'drop' && before) {
     return (
       <span className="diff-row__change">
-        <s>{formatSlot(before.start, before.end)}</s> 오늘은 빼요
+        <s>{formatSlot(before.start, before.end)}</s> 일정에서 빼요
       </span>
     )
   }

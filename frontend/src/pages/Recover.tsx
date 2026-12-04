@@ -115,6 +115,9 @@ export default function Recover() {
   // Pieces Google says are closed that day go into the patch as closures (2026-11-27), unless the
   // user says they go anyway (Google's hours can be wrong; the user is the one standing there).
   const [goAnyway, setGoAnyway] = useState<Record<string, boolean>>({})
+  // Bumped by "다시 시도": builds the day again after a failed call (QA 2026-12-04: the only
+  // ways out of a failed build were links away from this screen).
+  const [attempt, setAttempt] = useState(0)
 
   // Build the trip day once on the server (coordinates + hours from Google, kept in memory only).
   useEffect(() => {
@@ -134,7 +137,7 @@ export default function Recover() {
     return () => {
       cancelled = true
     }
-  }, [req])
+  }, [req, attempt])
 
   // Stand-ins of earlier patches are called by their new place on this screen and the next ones.
   const dayItems = trip?.days[dayIndex]?.items ?? []
@@ -164,6 +167,20 @@ export default function Recover() {
           ) : (
             <section className="recover__blocked tp-fabric">
               <p>{day.message}</p>
+              {/* The call failed (server, network): trying again is the likely fix. A trip that is
+                  not ready yet (notReady) is fixed on the edit screen instead. */}
+              {!notReady && (
+                <button
+                  type="button"
+                  className="tp-btn-primary tp-denim"
+                  onClick={() => {
+                    setFetched(null)
+                    setAttempt((n) => n + 1)
+                  }}
+                >
+                  다시 시도
+                </button>
+              )}
               {trip && (
                 <Link className="tp-btn-quiet" to={`/trips/${trip.id}/edit`} state={{ dayIndex }}>
                   일정 확인으로 가기
@@ -171,7 +188,7 @@ export default function Recover() {
               )}
               <button
                 type="button"
-                className="tp-btn-primary tp-denim"
+                className={notReady ? 'tp-btn-primary tp-denim' : 'tp-btn-quiet'}
                 onClick={() => setUseSample(true)}
               >
                 예시 여행(도쿄)으로 해 보기
@@ -191,6 +208,9 @@ export default function Recover() {
     locationId ?? (hole ? holeLocation(plan, hole) : whereNow(plan, nowMin))
   const departureDay =
     source === 'trip' && !!trip?.departure && trip.days[dayIndex]?.date === trip.endDate
+  // Without an arrival flight the first day starts at its first piece (lib/recovery planRequestFor).
+  const arrivalDay =
+    source === 'trip' && !!trip?.arrival && trip.days[dayIndex]?.date === trip.startDate
   const next = nextActivity(activities, nowMin)
   const titleOf = (id: string) => activities.find((a) => a.id === id)?.title ?? id
 
@@ -348,7 +368,7 @@ export default function Recover() {
                 reset()
               }}
             >
-              {hasStart(plan) && <option value={START_ID}>도착 공항</option>}
+              {hasStart(plan) && <option value={START_ID}>{arrivalDay ? '도착 공항' : '첫 일정 장소'}</option>}
               {/* On a departure day the backend puts the airport in the hotel node (the day's end). */}
               <option value={HOTEL_ID}>{departureDay ? '출발 공항' : '숙소'}</option>
               {activities.map((a) => (

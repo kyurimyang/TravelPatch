@@ -2,7 +2,7 @@
 
 여행 중에 일정이 틀어졌을 때, 일정을 새로 짜지 않고 원래 일정에서 꼭 바꿔야 하는 부분만 고쳐 주는 웹서비스.
 
-데모: https://travel-patch.vercel.app · 실전웹서비스개발(2026-2) 개인 프로젝트 · 2026.10 – 2026.11
+데모: https://travel-patch.vercel.app · 실전웹서비스개발(2026-2) 개인 프로젝트 · 2026.10 – 2026.12
 
 ## 화면
 
@@ -71,7 +71,7 @@ flowchart LR
 
 FastAPI · Pydantic v2 · Python 3.12 · React 19 · TypeScript · Vite · Supabase · OpenAI · Google Places · Vercel · Render
 
-테스트: 백엔드 754개, 프론트 143개, 실제 API 호출 테스트 96개
+테스트: 백엔드 820개, 프론트 170개, 실제 API 호출 테스트 79개
 
 ## 실행 방법
 

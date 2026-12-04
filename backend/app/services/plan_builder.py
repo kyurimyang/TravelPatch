@@ -12,6 +12,8 @@ values decided 2026-11-17, until the LLM suggestion step exists:
 Flights (decision 2026-11-18): an arrival starts the day at the airport (START_ID) once the
 buffer has passed; a departure ends it at the airport (put in the HOTEL_ID node, "where the day
 ends") a buffer before take-off. Items that no longer fit are warned about, never moved.
+Without an arrival flight, `start_place_id` (the first day's first place) is the start node
+instead (2026-12-04): the user is not at the hotel before the trip has begun.
 """
 
 import logging
@@ -95,7 +97,10 @@ def build_plan(
 ) -> BuiltPlan:
     items = sorted(req.items, key=lambda it: (it.start, it.id))  # deterministic order
     airports = [f.airport_place_id for f in (req.arrival, req.departure) if f is not None]
-    details = _lookup(places, [req.hotel_place_id, *airports, *(it.place_id for it in items)])
+    start_ids = [req.start_place_id] if req.start_place_id else []
+    details = _lookup(
+        places, [req.hotel_place_id, *airports, *start_ids, *(it.place_id for it in items)]
+    )
     weekday = req.date.weekday()
 
     activities: list[Activity] = []
@@ -141,7 +146,12 @@ def build_plan(
 
     hotel = details[req.hotel_place_id]
     end = details[req.departure.airport_place_id] if req.departure else hotel
-    start = details[req.arrival.airport_place_id] if req.arrival else None
+    if req.arrival:
+        start = details[req.arrival.airport_place_id]
+    elif req.start_place_id:
+        start = details[req.start_place_id]
+    else:
+        start = None
     zone = hotel.time_zone or next(
         (details[it.place_id].time_zone for it in items if details[it.place_id].time_zone),
         DEFAULT_TIMEZONE,
@@ -156,7 +166,8 @@ def build_plan(
 
     ready_at = req.ready_at
     if ready_at is None:
-        to_first = minutes[frozenset((HOTEL_ID, activities[0].id))]
+        origin = START_ID if start is not None else HOTEL_ID
+        to_first = minutes[frozenset((origin, activities[0].id))]
         start_time = max(0, activities[0].planned_start - to_first)
     else:
         start_time = ready_at
@@ -165,7 +176,9 @@ def build_plan(
             for a in activities
             if a.planned_start < ready_at + minutes[frozenset((START_ID, a.id))]
         ]
-    late = [a for a in activities if a.planned_end + minutes[frozenset((a.id, HOTEL_ID))] > req.deadline]
+    late = [
+        a for a in activities if a.planned_end + minutes[frozenset((a.id, HOTEL_ID))] > req.deadline
+    ]
     code = "AFTER_DEPARTURE" if req.departure is not None else "AFTER_DEADLINE"
     warnings += [PlanWarning(code=code, activity_id=a.id) for a in late]
 

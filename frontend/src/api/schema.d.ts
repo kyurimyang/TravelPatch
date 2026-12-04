@@ -918,6 +918,8 @@ export interface components {
             items: components["schemas"]["PlanItem"][];
             arrival?: components["schemas"]["Flight"] | null;
             departure?: components["schemas"]["Flight"] | null;
+            /** Start Place Id */
+            start_place_id?: string | null;
         };
         /**
          * PlanWarning

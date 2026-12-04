@@ -349,3 +349,44 @@ def test_a_departure_time_in_the_past_is_not_sent():
     now = datetime(2026, 12, 1, tzinfo=UTC)  # after the trip day
     build_plan(_request(), _places(), routes=routes, now=now)
     assert routes.calls[0][2] is None
+
+
+# --- First day without a flight (user QA 2026-12-04): it starts at its first place -------------
+
+
+def _first_day_request() -> PlanRequest:
+    return _request().model_copy(update={"start_place_id": "meiji"})
+
+
+def test_first_day_starts_at_its_first_place_not_the_hotel():
+    plan = build_plan(_first_day_request(), _places())
+    assert (plan.day.start_lat, plan.day.start_lng) == COORDS["meiji"]
+    to_first = next(t.minutes for t in plan.travel if {t.a, t.b} == {START_ID, "meiji"})
+    assert plan.day.start_time == 600 - to_first
+    assert (plan.day.end_lat, plan.day.end_lng) == COORDS["hotel"]  # still back at the hotel
+
+
+def test_from_the_first_place_the_first_item_keeps_its_time():
+    """Busan QA: from the hotel the day slid by 40 minutes before the hole was even looked at."""
+    plan = build_plan(_first_day_request(), _places())
+    inp = RecoveryInput(
+        day=plan.day,
+        activities=plan.activities,
+        preferences=plan.preferences,
+        travel=plan.travel,
+        event=DelayEvent(occurred_at=590, location_id=START_ID, start_time=590),
+    )
+    results = recover(inp)
+    assert results and all(r.violations == 0 for r in results)
+    first = next(c for c in results[0].changes if c.activity_id == "meiji")
+    assert first.after is not None and first.after.start == 600
+
+
+def test_start_place_or_arrival_but_not_both():
+    with pytest.raises(ValidationError):
+        PlanRequest.model_validate(
+            {
+                **_first_day_request().model_dump(),
+                "arrival": {"time": 420, "airport_place_id": "haneda"},
+            }
+        )

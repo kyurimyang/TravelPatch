@@ -15,6 +15,7 @@ import { formatTime } from '../lib/time'
 import { shiftSentence, timeShift } from '../lib/shift'
 import { useAuth } from '../store/auth'
 import { useTrip } from '../store/trip'
+import { deviceNow } from '../lib/today'
 import './Stitched.css'
 
 export default function Stitched() {
@@ -37,6 +38,8 @@ export default function Stitched() {
   const { user } = useAuth()
   const result = navState?.result
   const date = navState?.plan?.day.date ?? null
+  // A day patched ahead (구멍 미리 덧대기) is not "today" (QA 2026-12-04: D-16 read "오늘의 원단").
+  const dayWord = !date || date === deviceNow().date ? '오늘' : '이날'
   // Only a registered trip is saved; the example trip is a demo and leaves nothing behind.
   const saves = navState?.source === 'trip' && !!navState.patchId && !!date
 
@@ -110,7 +113,7 @@ export default function Stitched() {
               지켰어요
             </h1>
           )}
-          <p>‘{strategyLabel(result.strategy)}’ 패치로 오늘의 원단을 박음질했어요.</p>
+          <p>‘{strategyLabel(result.strategy)}’ 패치로 {dayWord}의 원단을 박음질했어요.</p>
           {shiftSentence(shift) && <p>{shiftSentence(shift)}</p>}
         </div>
 
@@ -125,8 +128,8 @@ export default function Stitched() {
           </div>
         </div>
 
-        <section className="stitched__day tp-fabric" aria-label="새 오늘 일정">
-          <h2>새로 박음질한 오늘</h2>
+        <section className="stitched__day tp-fabric" aria-label={`새 ${dayWord} 일정`}>
+          <h2>새로 박음질한 {dayWord}</h2>
           <ul>
             {rows.map((c) => {
               const a = activities.get(c.activity_id)
@@ -178,7 +181,7 @@ export default function Stitched() {
           </Link>
         ) : (
           <ExitLink flow="recover" className="tp-btn-primary tp-denim">
-            오늘 일정으로
+            {dayWord} 일정으로
           </ExitLink>
         )}
       </div>

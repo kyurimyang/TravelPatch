@@ -4,7 +4,8 @@ import { CATEGORY_LABEL, categoryIcon } from '../lib/category'
 import { tripKept } from '../lib/kept'
 import { tripLength } from '../lib/time'
 import { deviceNow, tripPhase } from '../lib/today'
-import { useTrip, type Category, type Trip } from '../store/trip'
+import { usePlaceNames } from '../lib/usePlaceNames'
+import { useTrip, type Category, type Trip, type TripItem } from '../store/trip'
 import { StateCard } from '../components/StateCard'
 import './Patchwork.css'
 
@@ -17,7 +18,7 @@ const BADGES: Badge[] = [
   { id: 'survive', goal: '늦어진 하루를 살려 내면 받아요', name: '생존 패치', hint: '늦어진 하루를 살려 냈어요', got: (ts) => allPatches(ts).some((p) => p.eventType === 'DELAY') },
   { id: 'umbrella', goal: '비 오는 날을 기우면 받아요', name: '우산 패치', hint: '비 오는 날을 기웠어요', got: (ts) => allPatches(ts).some((p) => p.eventType === 'WEATHER') },
   { id: 'swap', goal: '닫힌 곳 대신 근처로 가면 받아요', name: '대체 패치', hint: '닫힌 곳 대신 근처로 갔어요', got: (ts) => allPatches(ts).some((p) => p.changes.some((c) => c.op === 'substitute')) },
-  { id: 'rest', goal: '지친 날을 느슨하게 기우면 받아요', name: '쉼표 패치', hint: '지친 날을 느슨하게 기웠어요', got: (ts) => allPatches(ts).some((p) => p.eventType === 'FATIGUE') },
+  { id: 'rest', goal: '지친 날을 느슨하게 기우면 받아요', name: '쉼표 패치', hint: '지친 날을 느슨하게 기웠어요', got: (ts) => allPatches(ts).some((p) => p.eventType === 'FATIGUE' && p.changes.some((c) => c.op === 'shrink' || c.op === 'drop')) },
   { id: 'stay', goal: '좋은 곳에 더 머무르면 받아요', name: '연장 패치', hint: '좋은 곳에 더 머물렀어요', got: (ts) => allPatches(ts).some((p) => p.eventType === 'EXTEND') },
   { id: 'perfect', goal: '원래 계획의 95% 이상을 지키면 받아요', name: '감쪽 패치', hint: '원래 계획의 95% 이상을 지켰어요', got: (ts) => allPatches(ts).some((p) => p.preservationRate >= 0.95) },
   { id: 'quilt', goal: '패치 덧댄 여행을 끝까지 마치면 받아요', name: '패치워크 완성', hint: '패치를 덧댄 여행을 끝까지 마쳤어요', got: (ts, today) => ts.some((t) => t.patches.length > 0 && tripPhase(t, today) === 'past') },
@@ -36,8 +37,20 @@ export default function Patchwork() {
     trips.flatMap((t) => t.days.filter((d) => d.date <= now.date).flatMap((d) => d.items.filter((it) => !it.dropped).map((it) => it.category))),
   )
 
+  // Stand-ins by their new place's name, as on the home quilt (QA 2026-12-04: "국제시장 · 패치"
+  // here, "부평깡통시장" there). Names are fetched per visit (ids only are kept: Google terms);
+  // one call takes at most 20 ids (POST /places/names).
+  const shown = (t: Trip) => t.days.flatMap((d) => d.items).slice(0, 9)
+  const names = usePlaceNames(
+    withPatches
+      .flatMap((t) => shown(t).flatMap((it) => (it.substituted && !it.dropped && it.placeId ? [it.placeId] : [])))
+      .slice(0, 20),
+  )
+  const nameOf = (it: TripItem) =>
+    it.substituted && !it.dropped ? ((it.placeId && names.get(it.placeId)?.name) || it.title) : it.title
+
   function quilt(t: Trip) {
-    const items = t.days.flatMap((d) => d.items).slice(0, 9)
+    const items = shown(t)
     return (
       <div className="patchwork__quilt" aria-hidden="true">
         {items.map((it, i) => (
@@ -47,7 +60,7 @@ export default function Patchwork() {
             style={{ background: `var(--tp-${FABRICS[i % FABRICS.length]})` }}
           >
             <span>
-              {it.title}
+              {nameOf(it)}
               {it.patched && !it.dropped && ' · 패치'}
             </span>
           </div>

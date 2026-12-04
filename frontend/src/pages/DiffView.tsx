@@ -20,6 +20,8 @@ import { tabLine } from '../lib/patchText'
 import { PieceStrip } from '../components/PieceStrip'
 import sample from '../mocks/scenarioAInput.json'
 import { useTrip } from '../store/trip'
+import { dayKept } from '../lib/kept'
+import { applyPatch, patchFrom } from '../lib/patches'
 import './DiffView.css'
 
 // Cloth for each candidate's swatch, in candidate order.
@@ -147,11 +149,24 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
   const taken = adopted[candidate.strategy]
   const result = taken?.result ?? candidate
   const isAdopted = taken != null
+  // What stitching this patch would add to the trip (Stitched.tsx stitches the same).
+  const added =
+    event.type === 'MUST_VISIT' ? { title: event.title, category: event.category, placeId: nav.addedPlaceId ?? null } : null
+  const date = plan.day.date ?? null
+  // The same "원래 계획 N%" the stitch screen will show: the whole day's original plan.
+  const dayRate =
+    source === 'trip' && trip && date ? dayKept(applyPatch(trip, patchFrom('preview', date, result, [], '', null, added)), date) : null
   // The input the server really used (with searched substitutes and earlier locks).
   // Restore / lock take the input the server really used (visited already out), never the request.
   const currentInput =
     taken?.input ?? state.response.used_input ?? inputFor(plan, event, [], nav?.moreEvents ?? [], nav?.wishes ?? [])
   const titleOf = titlesOf(currentInput)
+  // "지쳤어요" only shortens pieces Google's types call walking-heavy (backend constraint_builder).
+  // With none on the day nothing is loosened for it: say so rather than show a patch that reads
+  // as the answer to being tired (QA 2026-12-04). Unknown pieces carry needs_check (PieceStrip).
+  const tiredButNothingToEase =
+    [event, ...(nav?.moreEvents ?? [])].some((e) => e.type === 'FATIGUE') &&
+    !currentInput.activities.some((a) => a.walking === true && a.id !== event.location_id)
   const iconOf = iconsById(source === 'trip' ? trip : null, currentInput.activities)
 
   async function restore(activityId: string): Promise<Counterfactual | null> {
@@ -213,7 +228,12 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
               ))}
             </ul>
           )}
-          <PieceStrip changes={result.changes} />
+          <PieceStrip changes={result.changes} titleOf={titleOf} />
+          {tiredButNothingToEase && (
+            <p className="diff-view__notice" role="status">
+              많이 걷는 곳으로 확인된 조각이 없어서, 지친 것 때문에 줄인 곳은 없어요.
+            </p>
+          )}
         </section>
 
         {candidates.length > 1 && !showOthers && (
@@ -247,7 +267,7 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
         </div>
         )}
 
-        <SummaryBar result={result} />
+        <SummaryBar result={result} dayRate={dayRate} />
 
         <section className="diff-view__preview" aria-label="선택한 패치 미리보기">
           <div className="diff-view__preview-head">

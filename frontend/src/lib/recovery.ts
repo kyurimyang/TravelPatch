@@ -142,6 +142,12 @@ const flight = (f: TripFlight | null) =>
 /** Most pieces one day may send to the server (backend MAX_ACTIVITIES). */
 export const MAX_DAY_ITEMS = 16
 
+/** The place of the day's earliest piece (items are placed: checked by the caller). */
+function firstPlace(items: { start: number | null; placeId: string | null }[]): string | null {
+  const first = items.reduce((a, b) => ((b.start ?? Infinity) < (a.start ?? Infinity) ? b : a))
+  return first.placeId
+}
+
 export function planRequestFor(trip: Trip, dayIndex: number): PlanRequest | { problem: string } {
   const day = trip.days[dayIndex]
   const items = day?.items.filter((it) => !it.dropped) ?? []
@@ -161,6 +167,9 @@ export function planRequestFor(trip: Trip, dayIndex: number): PlanRequest | { pr
     // The arrival flight bounds the first day, the departure flight the last one; a departure
     // replaces the back-at-hotel deadline on its day (the server accepts one or the other).
     arrival: day.date === trip.startDate ? flight(trip.arrival) : null,
+    // The first day without a flight starts where its first piece is ("부산역 도착"), not at a
+    // hotel the user has not reached yet (QA 2026-12-04). The user can still pick the hotel.
+    start_place_id: day.date === trip.startDate && !trip.arrival ? firstPlace(items) : null,
     departure: day.date === trip.endDate ? flight(trip.departure) : null,
     end_deadline: day.date === trip.endDate && trip.departure ? null : trip.endDeadline,
     travel_mode: trip.travelMode,

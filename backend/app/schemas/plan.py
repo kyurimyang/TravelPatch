@@ -70,6 +70,10 @@ class PlanRequest(_Frozen):
     items: tuple[PlanItem, ...] = Field(min_length=1, max_length=MAX_ACTIVITIES)
     arrival: Flight | None = None  # the day starts at this airport after landing
     departure: Flight | None = None  # the day ends at this airport before take-off
+    # Where the day starts when it is not the hotel and there is no flight (user QA 2026-12-04):
+    # a trip's first day that opens with "부산역 도착" starts at the station, not at a hotel the
+    # user has not reached yet. The app sends the first item's place on the first day.
+    start_place_id: str | None = Field(default=None, min_length=1, max_length=300)
 
     @property
     def ready_at(self) -> int | None:
@@ -94,6 +98,8 @@ class PlanRequest(_Frozen):
             raise ValueError("end_deadline is required unless there is a departure flight")
         if self.departure is not None and self.end_deadline is not None:
             raise ValueError("give either end_deadline or a departure flight, not both")
+        if self.arrival is not None and self.start_place_id is not None:
+            raise ValueError("give either an arrival flight or start_place_id, not both")
         start = 0 if self.ready_at is None else self.ready_at
         if self.deadline <= start:
             raise ValueError("no time left between the arrival and the deadline")

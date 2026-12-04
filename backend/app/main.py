@@ -10,7 +10,7 @@ from app.routers import disruptions, itineraries, me, places, plans, recoveries
 _PUBLIC_DOCS = not os.environ.get("RENDER")
 
 app = FastAPI(
-    title="TripPatch",
+    title="TravelPatch",
     docs_url="/docs" if _PUBLIC_DOCS else None,
     redoc_url="/redoc" if _PUBLIC_DOCS else None,
     openapi_url="/openapi.json" if _PUBLIC_DOCS else None,
