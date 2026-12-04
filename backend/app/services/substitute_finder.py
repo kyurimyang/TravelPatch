@@ -12,6 +12,7 @@ Google types as indoors is marked outdoor=False, so the engine may use it in the
 """
 
 import logging
+import re
 from collections import Counter
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
@@ -46,6 +47,46 @@ PENALTY_MAX = 1.0
 # also return a cap shop on the same street; for meals and cafes those are left out.
 EAT_DRINK_TYPES = {"restaurant", "food", "cafe", "coffee_shop", "bar", "pub", "bakery"}
 EAT_DRINK_SUFFIXES = ("_restaurant", "_bar", "_cafe")
+
+
+# A closed place's own spots are closed with it (user QA 2026-12-04: 감천문화마을 closed ->
+# "감천문화마을 전망 포인트", 1 km away). A hit whose name begins with the closed piece's place name
+# is a spot inside that place, not another place. The name is the user's title, whole or the part
+# after a dash ("마을 관광 — 감천문화마을"). A branch of the same chain is another place
+# ("스타벅스" -> "스타벅스 역삼점") and stays. Names shorter than this are words, not places
+# ("카페", "시장"). Draft values.
+MIN_PLACE_NAME_CHARS = 3
+INSIDE_KM = 2.0
+BRANCH_SUFFIXES = ("점", "branch", "store")
+_TITLE_PARTS = re.compile(r"\s[-–—|:·]\s|[–—|]")
+
+
+def _norm(text: str) -> str:
+    """Letters and digits only, case folded: "감천 문화마을" and "감천문화마을" read the same."""
+    return "".join(ch for ch in text.casefold() if ch.isalnum())
+
+
+def place_names(title: str) -> tuple[str, ...]:
+    """The place names a title may hold, normalized and sorted: the whole title and each part
+    between dashes, at least MIN_PLACE_NAME_CHARS long."""
+    parts = [title, *_TITLE_PARTS.split(title)]
+    return tuple(sorted({n for n in map(_norm, parts) if len(n) >= MIN_PLACE_NAME_CHARS}))
+
+
+def inside_place(title: str, hit_name: str, km: float) -> bool:
+    """True when the hit is a spot of the place the title names (its viewpoint, gate, food
+    alley), not a place of its own."""
+    if km > INSIDE_KM:
+        return False
+    hit = _norm(hit_name)
+    for name in place_names(title):
+        if not hit.startswith(name):
+            continue
+        rest = hit[len(name) :]
+        if rest and rest.endswith(BRANCH_SUFFIXES):
+            continue  # another branch of the same name
+        return True
+    return False
 
 
 # Outdoor pieces searched for an indoor stand-in per request (one LLM call + one search each).
@@ -83,11 +124,14 @@ def build_substitutes(
     places: Iterable[tuple[PlaceCandidate, PlaceDetails]],
     weekday: int | None,
     others: Iterable[tuple[float, float]] = (),
+    closed: bool = False,
 ) -> Found:
     """Pure. `places` = (search hit, its details) in Google's order. `weekday` is Monday=0..Sunday=6,
     or None when the date is unknown (then every candidate's hours are unknown). `others` = where
     the day's other pieces are: a hit at one of them is not a stand-in (it would be the same place
-    twice in a day: 경복궁 -> 북촌 한옥마을 already at 12:30, user test 2026-11-27).
+    twice in a day: 경복궁 -> 북촌 한옥마을 already at 12:30, user test 2026-11-27). `closed`: the
+    target itself is closed, so its own spots are left out too (`inside_place`); in the rain an
+    indoor spot of an outdoor place is still a fair stand-in, so only closures do this.
 
     Keeps Google's order for ids (sub_<activity>_<n>), so the same answers give the same input.
     """
@@ -102,6 +146,9 @@ def build_substitutes(
         km = haversine_km((target.lat, target.lng), (p.lat, p.lng))
         if km < SAME_PLACE_KM:
             skipped["same_place"] += 1
+            continue
+        if closed and inside_place(target.title, hit.name, km):
+            skipped["inside_closed_place"] += 1
             continue
         if any(haversine_km(o, (p.lat, p.lng)) < SAME_PLACE_KM for o in taken):
             skipped["already_in_day"] += 1
@@ -183,7 +230,14 @@ def add_substitutes(
         return inp
     # A closed outdoor piece in the rain is in both lists: one search (an indoor one), not two
     # with clashing ids (live test 2026-11-27, "타워 브리지 공사 + 비" -> 500).
-    return add_substitutes_for(inp, [*closed, *indoor], provider, places, indoor=frozenset(indoor))
+    return add_substitutes_for(
+        inp,
+        [*closed, *indoor],
+        provider,
+        places,
+        indoor=frozenset(indoor),
+        closed=frozenset(closed),
+    )
 
 
 def add_substitutes_for(
@@ -192,6 +246,7 @@ def add_substitutes_for(
     provider: LLMProvider,
     places: GooglePlacesClient,
     indoor: frozenset[str] = frozenset(),
+    closed: frozenset[str] = frozenset(),
 ) -> RecoveryInput:
     """Substitutes for the given activities (decision 2026-11-23: also for pieces a plan drops,
     not only for a closure): "instead of dropping it, a similar place nearby that fits". The
@@ -208,7 +263,10 @@ def add_substitutes_for(
     found_all: list[Substitute] = []
     if targets:  # a pool needs at least one worker
         with ThreadPoolExecutor(max_workers=len(targets)) as pool:
-            results = pool.map(lambda t: _search(inp, t, provider, places, t.id in indoor), targets)
+            results = pool.map(
+                lambda t: _search(inp, t, provider, places, t.id in indoor, t.id in closed),
+                targets,
+            )
             found_all = [sub for found in results for sub in found]
     if not found_all:
         return inp
@@ -230,6 +288,7 @@ def _search(
     provider: LLMProvider,
     places: GooglePlacesClient,
     indoor: bool = False,
+    closed: bool = False,
 ) -> list[Substitute]:
     """Places like `target` near it, open that day: one LLM call for what to search, one Google
     search that brings the hours along (no details call per hit). [] when Google cannot answer.
@@ -247,7 +306,7 @@ def _search(
     others.append((inp.day.end_lat, inp.day.end_lng))
     if inp.day.start_lat is not None and inp.day.start_lng is not None:
         others.append((inp.day.start_lat, inp.day.start_lng))
-    found = build_substitutes(target, details, weekday, others)
+    found = build_substitutes(target, details, weekday, others, closed=closed)
     # Nothing usable is what turns a closure into a plain drop: loud enough to show by default.
     level = logging.INFO if found.substitutes else logging.WARNING
     log.log(
