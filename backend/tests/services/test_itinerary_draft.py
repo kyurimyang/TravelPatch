@@ -203,3 +203,57 @@ def test_a_venue_without_a_time_is_not_held_and_not_flagged_as_reserved():
     day = _day(_item("공연장 구경", patch="venue"))
     assert day.items[0].reservation_time is None
     assert "RESERVED_NO_TIME" not in _codes(day)
+
+
+# --- A length written instead of an end (QA 2026-12-05) -------------------------------------
+
+
+def test_a_written_length_sets_the_end_instead_of_the_default():
+    """ "11시 반쯤 하라주쿠 … (1시간)" became 11:30-13:00 (the 90-minute default) and ran into
+    a 12:40 lunch."""
+    text = "11시 반쯤 하라주쿠 다케시타도리 구경 (1시간)\n12:40 점심 이치란"
+    parsed = ParsedItinerary(
+        days=[
+            ParsedDay(
+                day_label=None,
+                theme=None,
+                items=[
+                    _item("하라주쿠 다케시타도리 구경", start="11:30", stay_minutes=60),
+                    _item("점심 이치란", start="12:40", category="meal"),
+                ],
+            )
+        ]
+    )
+    first, lunch = build_draft(parsed, text).days[0].items
+    assert (first.start, first.end, first.duration_estimated) == (690, 750, False)
+    assert lunch.duration_estimated  # no length written: the default, marked as a guess
+
+
+def test_a_length_the_text_does_not_write_is_not_used():
+    text = "14:30 스카이트리 전망대"
+    parsed = ParsedItinerary(
+        days=[
+            ParsedDay(
+                day_label=None,
+                theme=None,
+                items=[_item("스카이트리 전망대", start="14:30", stay_minutes=60)],
+            )
+        ]
+    )
+    item = build_draft(parsed, text).days[0].items[0]
+    assert item.end == 870 + DEFAULT_MINUTES["sightseeing"] and item.duration_estimated
+
+
+def test_a_written_end_wins_over_a_length():
+    item = _day(_item("팀랩 (2시간)", start="10:00", end="11:30", stay_minutes=120)).items[0]
+    assert (item.end, item.duration_estimated) == (690, False)
+
+
+def test_written_lengths_reads_the_usual_ways_of_writing_one():
+    from app.services.itinerary_draft import written_lengths
+
+    assert written_lengths("(1시간)") == {60}
+    assert written_lengths("1시간 반") == {90}
+    assert 90 in written_lengths("1시간 30분")
+    assert written_lengths("1.5시간 · 2 hours · 45 min") == {90, 120, 45}
+    assert written_lengths("16시 우에노") == frozenset()  # a clock time, not a length

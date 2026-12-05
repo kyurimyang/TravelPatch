@@ -71,7 +71,7 @@ flowchart LR
 
 FastAPI · Pydantic v2 · Python 3.12 · React 19 · TypeScript · Vite · Supabase · OpenAI · Google Places · Vercel · Render
 
-테스트: 백엔드 820개, 프론트 170개, 실제 API 호출 테스트 79개
+테스트: 백엔드 826개, 프론트 173개, 실제 API 호출 테스트 79개
 
 ## 실행 방법
 

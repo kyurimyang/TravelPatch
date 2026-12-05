@@ -37,6 +37,12 @@ _POINT_LINE_RE = re.compile(r"^[^\w]*(\d{1,2}):(\d{2})(?!\d)")
 _REMARK_RE = re.compile(r"^\s*(?:※|\*|＊|참고|주의|note\b|nb\b)", re.IGNORECASE)
 # A leading label that only names the category: "점심 식사: Fumotoya" -> "Fumotoya".
 _LABEL_RE = re.compile(r"^[^\W\d][^:：\d]{0,14}[:：]\s*(\S.*)$")
+# Lengths as people write them: "1시간", "1시간 반", "1시간 30분", "1.5시간", "90분", "2 hours",
+# "45 min". A stay_minutes from the model counts only if the pasted text writes that length.
+_HOURS_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(?:시간|hours?|hrs?|h)(?:\s*(반)|\s*(\d+)\s*(?:분|min))?"
+)
+_MINS_RE = re.compile(r"(?<![\d.:])(\d+)\s*(?:분|minutes?|mins?)")
 
 
 def _minutes(text: str | None) -> int | None:
@@ -160,8 +166,22 @@ def _squash(text: str) -> str:
     return "".join(text.split()).casefold()
 
 
+def written_lengths(text: str) -> frozenset[int]:
+    """Every length of time written in `text`, in minutes ("1시간 반" -> 90)."""
+    found: set[int] = set()
+    low = text.casefold()
+    for hours, half, mins in _HOURS_RE.findall(low):
+        found.add(round(float(hours) * 60) + (30 if half else 0) + int(mins or 0))
+    found.update(int(m) for m in _MINS_RE.findall(low))
+    return frozenset(found)
+
+
 def _convert_item(
-    index: int, item: ParsedItem, role: str, place: PlaceRef
+    index: int,
+    item: ParsedItem,
+    role: str,
+    place: PlaceRef,
+    lengths: frozenset[int] | None = None,
 ) -> tuple[DraftItem, list[DraftIssue]]:
     issues: list[DraftIssue] = []
 
@@ -174,7 +194,19 @@ def _convert_item(
 
     start, end = read(item.start, "start"), read(item.end, "end")
     estimated = False
-    if start is not None and end is None and not any(i.code == "BAD_TIME" for i in issues):
+    # The user's own length ("(1시간)") before the category default (QA 2026-12-05: a written
+    # hour became the 90-minute default and ran into lunch). Only a length the text writes:
+    # `lengths` holds those of the pasted text, else of the block's own words (invariant 8).
+    stay = item.stay_minutes
+    if stay is not None:
+        written = (
+            lengths if lengths is not None else written_lengths(f"{item.title}\n{item.note or ''}")
+        )
+        if stay not in written:
+            stay = None
+    if start is not None and end is None and stay is not None:
+        end = min(start + stay, MINUTES_PER_DAY)
+    elif start is not None and end is None and not any(i.code == "BAD_TIME" for i in issues):
         end = start + DEFAULT_MINUTES[item.category]
         estimated = True
         if end > MINUTES_PER_DAY:
@@ -236,13 +268,14 @@ def _check_sequence(items: tuple[DraftItem, ...]) -> list[DraftIssue]:
 def _convert_day(
     blocks: list[ParsedItem], day: ParsedDay, hotel: str | None, text: str | None
 ) -> DraftDay:
+    lengths = written_lengths(text) if text else None
     shape = shape_day(blocks, hotel)
     places = resolve_places(shape, day, text)
     items: list[DraftItem] = []
     issues: list[DraftIssue] = []
     rows = zip(shape.items, shape.roles, places, strict=True)
     for index, (parsed, role, place) in enumerate(rows):
-        draft, found = _convert_item(index, parsed, role, place)
+        draft, found = _convert_item(index, parsed, role, place, lengths)
         items.append(draft)
         issues.extend(found)
     issues.extend(_check_sequence(tuple(items)))

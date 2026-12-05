@@ -159,6 +159,39 @@ def _departure(blocks: list[ParsedItem], before: ParsedItem | None) -> DraftFlig
     )
 
 
+_CLOCK_RE = re.compile(r"(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?!\d)")
+_AIRPORT_WORDS = ("공항", "airport", "空港")
+_FLIGHT_WORDS = ("비행기", "항공", "출국", "탑승", "이륙", "flight", "plane", "boarding")
+
+
+def _flight_by_transport(block: ParsedItem) -> DraftFlight | None:
+    """The day's last block going to an airport for a flight, with the take-off written in it:
+    "20:00 하네다 공항 이동 → 22:30 비행기" (QA 2026-12-05: read as a trip to the airport only,
+    so the last day ended at the hotel and the flight was lost). The block's start is taken as
+    the time at the airport: the earliest it could be, so the flight is never missed."""
+    if block.role != "transport":
+        return None
+    words = f"{block.title}\n{block.note or ''}".casefold()
+    if not any(w in words for w in _AIRPORT_WORDS) or not any(w in words for w in _FLIGHT_WORDS):
+        return None
+    leave = minutes_or_none(block.start)
+    if leave is None:
+        return None
+    end = minutes_or_none(block.end)
+    times = [int(h) * 60 + int(m) for h, m in _CLOCK_RE.findall(words)]
+    later = [t for t in (*times, *([end] if end is not None else [])) if t > leave]
+    if not later:
+        return None
+    take_off = max(later)
+    return DraftFlight(
+        airport_query=written_query(block),
+        time=take_off,
+        buffer_minutes=take_off - leave,
+        time_written=True,
+        absorbed=(block.title,),
+    )
+
+
 def shape_day(blocks: list[ParsedItem], hotel_query: str | None) -> DayShape:
     shape = DayShape()
     lo, hi = 0, len(blocks)
@@ -177,6 +210,9 @@ def shape_day(blocks: list[ParsedItem], hotel_query: str | None) -> DayShape:
         shape.departure = _departure(blocks[cut:hi], blocks[cut - 1] if cut > lo else None)
         if shape.departure is not None:
             hi = cut
+    if shape.departure is None and hi > lo:
+        # Kept as the way to the airport (a leg); the flight bounds the day.
+        shape.departure = _flight_by_transport(blocks[hi - 1])
 
     # The tail: transport blocks to the end point, plus (without a flight) lodging blocks
     # back at the hotel. Their last time is when the day ends there.

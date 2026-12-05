@@ -383,3 +383,48 @@ def test_recorded_prague_paste_reads_both_flights(recording):
     assert all(not day.issues for day in draft.days)
     addresses = [i.address for day in draft.days for i in day.items if i.address]
     assert addresses and not any(x.startswith("주소") for x in addresses)
+
+
+# --- A flight written in the way to the airport (QA 2026-12-05) -----------------------------
+
+
+def test_the_way_to_the_airport_with_a_take_off_time_is_the_departure():
+    """ "20:00 하네다 공항 이동 → 22:30 비행기" was read as a trip to the airport only: the last
+    day ended at the hotel and the flight was lost."""
+    day = _draft(
+        [
+            _item("아메요코 시장 저녁 먹방", start="18:00", category="meal"),
+            _item(
+                "하네다 공항 이동 → 22:30 비행기",
+                start="20:00",
+                role="transport",
+                category="transport",
+                place_query="하네다 공항",
+            ),
+        ]
+    ).days[0]
+    d = day.departure
+    assert d is not None
+    assert (d.airport_query, d.time, d.buffer_minutes, d.time_written) == (
+        "하네다 공항",
+        1350,
+        150,
+        True,
+    )
+    assert [i.title for i in day.items] == ["아메요코 시장 저녁 먹방"]
+    assert day.end_time is None  # the flight bounds the day, not a return to the hotel
+
+
+def test_a_trip_to_the_airport_without_a_flight_word_stays_a_trip():
+    day = _draft(
+        [
+            _item("공항 근처 쇼핑몰", start="10:00", category="shopping"),
+            _item(
+                "하네다 공항 이동 (19:00 도착)",
+                start="18:00",
+                role="transport",
+                category="transport",
+            ),
+        ]
+    ).days[0]
+    assert day.departure is None

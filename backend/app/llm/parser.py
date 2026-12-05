@@ -59,6 +59,11 @@ For every item give:
   time line after the time, or else the first line under it. Never the time itself.
 - start / end: 24-hour "HH:MM" exactly as written ("오후 3시" -> "15:00"). If the text gives
   only a start time, leave end null. If it gives no time, leave both null. Never invent a time.
+- stay_minutes: how long the block lasts, in minutes, only when the text writes a length
+  instead of an end time ("(1시간)" -> 60, "1시간 반" -> 90, "90분 정도" -> 90, "2 hours" ->
+  120). null when an end time is written or no length is written. A wait, a travel time or a
+  distance is not a length of stay ("대기 40분", "도보 10분", "역에서 5분 거리" -> null).
+  Never estimate one.
 - role: what the block is in the day, judged by what it ends with:
   activity (a place to spend time at: sight, meal, cafe, shop, show),
   transport (moving between places, a route; "이동", "복귀" to somewhere),
@@ -119,6 +124,11 @@ class ParsedItem(BaseModel):
     title: str
     start: str | None = Field(description="HH:MM as written, or null")
     end: str | None = Field(description="HH:MM as written, or null")
+    # A length written instead of an end ("(1시간)"). The rules check it is written and compute
+    # the end (services/itinerary_draft): the model only copies the number (QA 2026-12-05).
+    stay_minutes: int | None = Field(
+        default=None, ge=1, le=24 * 60, description="length of stay as written, in minutes"
+    )
     category: Literal["meal", "sightseeing", "shopping", "cafe", "transport", "other"]
     role: Role
     reserved: bool
