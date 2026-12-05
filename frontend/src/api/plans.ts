@@ -5,7 +5,7 @@ import type { AddPlaceRequest, AddPlaceResponse, BuiltPlan, PlanRequest } from '
 // Google again for every place of the day: about 11 Place Details calls a visit, and the daily
 // limit ran out (2026-11-28). The same request within PLAN_TTL_MS reuses the answer. Memory only,
 // for minutes: opening hours are never stored (Google terms, decision 2026-11-16).
-export const PLAN_TTL_MS = 10 * 60 * 1000
+export const PLAN_TTL_MS = 30 * 60 * 1000 // 10 -> 30 (2026-12-05): a day is looked at again and again
 const plans = new Map<string, { at: number; plan: Promise<BuiltPlan> }>()
 
 export function buildPlan(req: PlanRequest, now: number = Date.now()): Promise<BuiltPlan> {

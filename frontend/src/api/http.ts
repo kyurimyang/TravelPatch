@@ -55,6 +55,12 @@ async function authHeader(): Promise<Record<string, string>> {
 /** What to tell the user for the two answers about who is calling, or null for any other error. */
 export function accessMessage(e: unknown): string | null {
   if (!(e instanceof ApiError)) return null
+  // Google's own daily limit (the server passes its 429 on as a 502 with Google's words, see
+  // backend services/places_client). Not "try again in a moment": it resets at midnight Pacific
+  // time, 17:00 in Korea (QA 2026-12-05: the screen said "잠시 뒤" all night).
+  if (e.status === 502 && e.message.includes('HTTP 429')) {
+    return '오늘 쓸 수 있는 장소 조회 한도를 다 썼어요. 한국 시간 오후 5시가 지나면 다시 쓸 수 있어요.'
+  }
   // Signed-in users have a daily limit too (2026-11-23), only a larger one.
   if (e.status === 429) return '오늘 쓸 수 있는 횟수를 다 썼어요. 내일 다시 쓸 수 있고, 게스트라면 로그인하면 더 쓸 수 있어요.'
   if (e.status === 401) return '로그인이 만료됐어요. 다시 로그인해 주세요.'
