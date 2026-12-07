@@ -1368,5 +1368,219 @@
     "런던 아이 예약 15:00 → 16:00"
    ]
   }
+ },
+ {
+  "id": "booking_cancelled",
+  "day": "tokyo",
+  "now": "13:20",
+  "at": "ramen",
+  "text": "시부야 스카이 예약이 기상 악화로 취소됐대요. 대신 실내에서 볼 수 있는 곳 있으면 좋겠어요",
+  "llm": {
+   "events": [
+    {
+     "type": "RESERVATION_CHANGE",
+     "activity_hint": "시부야 스카이"
+    }
+   ],
+   "wishes": [
+    {
+     "wish": "indoor",
+     "evidence": "실내에서"
+    }
+   ]
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "CLOSURE"
+   ],
+   "chips": [
+    "시부야 스카이 이용 불가",
+    "실내 위주로 · 야외 조각은 실내 장소를 먼저 찾아요"
+   ],
+   "patch": false
+  }
+ },
+ {
+  "id": "wait_no_made_up_rest",
+  "day": "tokyo",
+  "now": "12:50",
+  "at": "ramen",
+  "text": "라멘집 앞에 대기가 1시간이래요. 근데 다른 데로 바꾸긴 싫고 그냥 기다릴래요. 대신 쇼핑은 짧게 봐도 돼요",
+  "llm": {
+   "events": [
+    {
+     "type": "WAIT",
+     "activity_hint": "라멘",
+     "wait_minutes": 60
+    },
+    {
+     "type": "FATIGUE"
+    }
+   ],
+   "wishes": [
+    {
+     "wish": "rest",
+     "evidence": "짧게 봐도 돼요"
+    },
+    {
+     "wish": "less_walking",
+     "evidence": "쇼핑은 짧게"
+    }
+   ]
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "WAIT"
+   ],
+   "chips": [
+    "라멘 점심 대기 60분"
+   ],
+   "wishes": []
+  }
+ },
+ {
+  "id": "tired_said",
+  "day": "tokyo",
+  "now": "12:00",
+  "at": "omotesando",
+  "text": "동행이 감기 기운이 있어서 쉬엄쉬엄 다녀야 할 것 같아요",
+  "llm": {
+   "events": [
+    {
+     "type": "FATIGUE"
+    }
+   ],
+   "wishes": [
+    {
+     "wish": "rest",
+     "evidence": "쉬엄쉬엄"
+    }
+   ]
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "FATIGUE"
+   ],
+   "wishes": [
+    "rest"
+   ]
+  }
+ },
+ {
+  "id": "booking_moved_and_must_visit",
+  "day": "tokyo",
+  "now": "15:00",
+  "at": "shibuya_shop",
+  "text": "이자카야 예약을 7시 반에서 8시로 미뤘어요. 그리고 오늘 꼭 도쿄타워 야경은 보고 싶어요",
+  "llm": {
+   "events": [
+    {
+     "type": "RESERVATION_CHANGE",
+     "activity_hint": "이자카야",
+     "new_time": "20:00"
+    },
+    {
+     "type": "MUST_VISIT",
+     "activity_hint": "도쿄타워"
+    }
+   ],
+   "wishes": []
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "RESERVATION_CHANGE"
+   ],
+   "chips": [
+    "이자카야 저녁 예약 19:30 → 20:00"
+   ]
+  }
+ },
+ {
+  "id": "lunch_at_a_later_time",
+  "day": "tokyo",
+  "now": "11:40",
+  "at": "omotesando",
+  "text": "점심을 1시 반에 먹게 될 것 같아요",
+  "llm": {
+   "events": [
+    {
+     "type": "DELAY",
+     "new_time": "13:30",
+     "activity_hint": "점심"
+    }
+   ],
+   "wishes": []
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "WAIT"
+   ],
+   "chips": [
+    "라멘 점심 13:30에 시작"
+   ]
+  }
+ },
+ {
+  "id": "rain_after_lunch",
+  "day": "tokyo",
+  "now": "10:00",
+  "at": "meiji",
+  "text": "일기예보 보니까 점심 이후로 계속 비가 온대요",
+  "llm": {
+   "events": [
+    {
+     "type": "WEATHER",
+     "activity_hint": "점심"
+    }
+   ],
+   "wishes": []
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "WEATHER"
+   ],
+   "chips": [
+    "라멘 점심 끝나고(13:50)부터 비 · 끝나는 시각 미정"
+   ]
+  }
+ },
+ {
+  "id": "hectic_morning_no_fatigue",
+  "day": "tokyo",
+  "now": "09:20",
+  "at": "hotel",
+  "text": "오늘 진짜 정신없네요. 친구가 지갑을 두고 와서 출발이 50분 늦어졌어요",
+  "llm": {
+   "events": [
+    {
+     "type": "DELAY",
+     "delay_minutes": 50
+    },
+    {
+     "type": "FATIGUE"
+    }
+   ],
+   "wishes": [
+    {
+     "wish": "less_walking",
+     "evidence": "정신없네요"
+    }
+   ]
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "DELAY"
+   ],
+   "chips": [
+    "10:10부터 움직일 수 있어요"
+   ]
+  }
  }
 ]

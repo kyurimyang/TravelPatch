@@ -18,9 +18,15 @@ SYSTEM_PROMPT = """\
 You read one short message from a traveler whose day plan broke, and fill in a form.
 List EVERY separate thing that happened, in the order said, one item each:
 - DELAY: the traveler is running late or cannot move for a while (oversleeping, a late train).
-- WEATHER: rain or bad weather (now, from some time, or all day).
-- CLOSURE: a place in the plan is closed or unavailable.
-- FATIGUE: the traveler or a companion is tired.
+  A clock time said instead of a length goes in new_time: "2시에나 출발할 수 있어" -> new_time
+  "14:00"; "점심을 1시 반에 먹게 될 것 같아" -> new_time "13:30", activity_hint "점심".
+- WEATHER: rain or bad weather (now, from some time, or all day). Rain said to start after a
+  piece of the plan ("점심 이후로 비", "점심 먹고 나서부터 비") -> activity_hint "점심", time_from null.
+- CLOSURE: a place in the plan is closed or unavailable, including a booking that was
+  CANCELLED ("시부야 스카이 예약이 취소됐대" = CLOSURE, activity_hint "시부야 스카이"; never
+  RESERVATION_CHANGE, which is only a booking moved to another time).
+- FATIGUE: the traveler or a companion is tired, sick or in pain ("피곤해", "다리 아파", "감기
+  기운"). A hectic morning, a delay or a long queue is not FATIGUE unless tiredness is said.
 - EXTEND: the traveler wants MORE TIME at one place of the plan ("여기 20분만 더 있을래",
   "하라주쿠 30분 더", "쇼핑 더 하고 싶어"). Staying longer is EXTEND, never the rest wish.
 - WAIT: a queue or waiting time at one place of the plan ("대기 40분", "줄이 길어서 30분").

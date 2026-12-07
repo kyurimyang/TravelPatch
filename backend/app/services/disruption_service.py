@@ -41,7 +41,67 @@ _PROBLEM_CODE = {
 
 
 def _rain_said_when(e) -> bool:
-    return bool(e.time_from or e.time_to or e.whole_day)
+    return bool(e.time_from or e.time_to or e.whole_day or e.activity_hint)
+
+
+# The words a wish or tiredness needs in the traveler's own message (QA 2026-12-07: "라멘 1시간
+# 기다릴래요. 파르코는 짧게 봐도 돼요" came back with rest + less walking, one run in two). The
+# model's `evidence` must be real words (said) AND say that kind of thing (these lists).
+_WISH_WORDS: dict[Wish, tuple[str, ...]] = {
+    Wish.INDOOR: ("실내", "안에", "건물", "비안맞", "비피할", "indoor", "inside"),
+    Wish.LESS_WALKING: ("걷", "걸어", "걸을", "도보", "다리", "발이", "walk"),
+    Wish.REST: (
+        "쉬",
+        "쉼",
+        "휴식",
+        "여유",
+        "천천히",
+        "느긋",
+        "늦게일어",
+        "rest",
+        "relax",
+        "slow",
+        "break",
+    ),
+}
+_TIRED_WORDS = (
+    "피곤",
+    "지쳐",
+    "지친",
+    "힘들",
+    "힘드",
+    "아파",
+    "아프",
+    "아픈",
+    "감기",
+    "몸살",
+    "컨디션",
+    "체력",
+    "졸려",
+    "졸리",
+    "녹초",
+    "tired",
+    "exhausted",
+    "sick",
+    "hurt",
+)
+_CANCEL_WORDS = ("취소", "캔슬", "cancel", "없어졌", "못하게됐", "안된대")
+
+
+def _has(words: tuple[str, ...], text: str) -> bool:
+    flat = "".join(text.split()).casefold()
+    return any(w in flat for w in words)
+
+
+def _cancelled(e, text: str) -> bool:
+    """A booking heard as "moved" with no new time, in a message that says cancelled: a closure
+    (QA 2026-12-07: "예약이 취소됐대요" asked "몇 시로 바뀌었나요?" and blocked the rest)."""
+    return (
+        e.type == "RESERVATION_CHANGE"
+        and not e.new_time
+        and not e.shift_minutes
+        and _has(_CANCEL_WORDS, text)
+    )
 
 
 def drafts_from(
@@ -52,8 +112,20 @@ def drafts_from(
     test 2026-11-27). UNKNOWN items are kept only when nothing else was understood (then the user
     is asked what happened); a less-walking or rest wish adds one FATIGUE draft when the message
     had none."""
-    wishes = tuple(dict.fromkeys(Wish(w.wish) for w in message.wishes if said(w.evidence, text)))
-    unique = list({e.model_dump_json(): e for e in message.events}.values())
+    wishes = tuple(
+        dict.fromkeys(
+            Wish(w.wish)
+            for w in message.wishes
+            if said(w.evidence, text) and _has(_WISH_WORDS[Wish(w.wish)], w.evidence)
+        )
+    )
+    events = [
+        e.model_copy(update={"type": "CLOSURE"}) if _cancelled(e, text) else e
+        for e in message.events
+        # Tiredness only when said (or a rest / less-walking wish said it, below).
+        if not (e.type == "FATIGUE" and not _has(_TIRED_WORDS, text))
+    ]
+    unique = list({e.model_dump_json(): e for e in events}.values())
     # "15시까지 비" also heard as a bare "비": the bare one says nothing more (live test).
     timed = any(e.type == "WEATHER" and _rain_said_when(e) for e in unique)
     unique = [e for e in unique if not (timed and e.type == "WEATHER" and not _rain_said_when(e))]
@@ -83,7 +155,15 @@ def respond(
     )
     events = built_events(items)
     wishes = tuple(dict.fromkeys(wishes))
-    open_items = [i for i in items if i.event is None]
+    # A place to add ("도쿄타워 꼭 보고 싶어") is picked on the map, so it does not hold up the rest
+    # of the sentence (QA 2026-12-07: a moved booking waited on it). Its item stays, with the
+    # "지도에서 고르기" button; alone, it is still the question.
+    open_items = [
+        i
+        for i in items
+        if i.event is None
+        and not (events and i.question is not None and i.question.kind == "add_place")
+    ]
     wish_chips = tuple(WishChip(wish=w, text=WISH_CHIPS[w]) for w in wishes if w in WISH_CHIPS)
     chips = (
         *(i.chip for i in items if i.event is not None and i.chip),

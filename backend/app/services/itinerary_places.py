@@ -82,7 +82,12 @@ def resolve_places(shape: DayShape, day: ParsedDay, text: str | None) -> list[Pl
     for i, (block, role) in enumerate(zip(shape.items, shape.roles, strict=True)):
         query = written_query(block)
         address = _written_address(block, text)
-        if address and own_lines is not None and own_lines[i] is not None and squash(address) not in own_lines[i]:
+        if (
+            address
+            and own_lines is not None
+            and own_lines[i] is not None
+            and squash(address) not in own_lines[i]
+        ):
             address = None  # written, but under another item: a neighbour's address
         named_elsewhere = not query and bool((block.place_query or "").strip())
         within = (block.within or "").strip()

@@ -6,7 +6,11 @@ matching happens here, never in the LLM (invariants 4 and 5).
 
 A gap is filled by rule only where everyday speech leaves it out on purpose, and the chip
 then says what was assumed so the user can fix it (decision 2026-11-26):
-- no time for rain, or for a delay -> from now ("지금(14:00)부터 비").
+- no time for rain -> from now ("지금(14:00)부터 비").
+- rain "after lunch" -> from the end of that piece of the plan.
+- a delay with no length -> from now ("늦잠 자서 지금 일어났어": the day goes on from now).
+A piece said to start at a later clock time ("점심을 1시 반에 먹게 될 것 같아") waits at that piece
+until then (QA 2026-12-07: it was read as a delay of nothing, "지금(11:40)부터 움직일 수 있어요").
 - "하루종일" -> from now to the end of the day.
 - waiting or staying longer with no place named -> the place the user is at now.
 Anything else that is missing or ambiguous becomes a question in plain Korean, never a field
@@ -163,6 +167,23 @@ def _delay(draft: EventDraft, ctx: _Ctx) -> InterpretItem:
         field="delay_minutes", kind="minutes", text="얼마나 늦어지나요?", options=DELAY_OPTIONS
     )
     minutes = draft.delay_minutes
+    at = _clock(draft.new_time)
+    if minutes is None and at is not None:
+        piece = match_activities(draft.activity_hint, ctx.activities) if draft.activity_hint else []
+        if len(piece) == 1 and at > piece[0].planned_start:
+            # "점심을 1시 반에": that piece starts later, the rest of the morning is untouched.
+            # A wait at its start, which the engine already places inside the piece.
+            act = piece[0]
+            event = WaitEvent(
+                occurred_at=ctx.now,
+                location_id=ctx.location_id,
+                activity_id=act.id,
+                minutes=at - act.planned_start,
+            )
+            chip = f"{act.title} {hhmm(at)}에 시작"
+            return InterpretItem(draft=draft, event=event, chip=chip, question=question)
+        if at > ctx.now:
+            minutes = at - ctx.now  # "2시에나 출발": until then
     if minutes is not None and minutes <= 0:
         return _ask(draft, question)
     start = ctx.now + (minutes or 0)
@@ -183,6 +204,13 @@ def _weather(draft: EventDraft, ctx: _Ctx) -> InterpretItem:
     start = _clock(draft.time_from)
     if draft.time_from is not None and start is None:
         return _ask(draft, question)
+    after = None
+    if start is None and draft.activity_hint:
+        # "점심 이후로 비": from the end of that piece (QA 2026-12-07: read as 12:00).
+        found = match_activities(draft.activity_hint, ctx.activities)
+        if len(found) == 1 and found[0].planned_end > ctx.now:
+            after = found[0]
+            start = after.planned_end
     assumed = start is None
     start = ctx.now if start is None else start
     end = None if draft.whole_day else _clock(draft.time_to)
@@ -201,7 +229,8 @@ def _weather(draft: EventDraft, ctx: _Ctx) -> InterpretItem:
         if end is not None
         else ("하루 종일" if draft.whole_day else "끝나는 시각 미정")
     )
-    chip = f"{_now_label(start, assumed)}부터 비 · {until}"
+    when = f"{after.title} 끝나고({hhmm(start)})" if after else _now_label(start, assumed)
+    chip = f"{when}부터 비 · {until}"
     return InterpretItem(draft=draft, event=event, chip=chip, assumed=assumed, question=question)
 
 

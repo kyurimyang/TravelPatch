@@ -66,6 +66,27 @@ def test_delay_without_minutes_starts_now_and_says_so():
     assert item.question.kind == "minutes"  # how to correct it
 
 
+def test_delay_until_a_clock_time():
+    event = _event(type="DELAY", new_time="11:30")
+    assert event.start_time == 11 * 60 + 30
+    assert _item(type="DELAY", new_time="11:30").chip == "11:30부터 움직일 수 있어요"
+
+
+def test_a_piece_said_to_start_later_waits_there():
+    # "점심을 1시 반에 먹게 될 것 같아": lunch (12:30) starts at 13:30, the morning is untouched.
+    item = _item(type="DELAY", new_time="13:30", activity_hint="점심")
+    assert item.event.type == EventType.WAIT
+    assert (item.event.activity_id, item.event.minutes) == ("ramen", 60)
+    assert item.chip == "이치란 13:30에 시작"
+
+
+def test_rain_after_a_piece_starts_when_it_ends():
+    # "점심 이후로 비": from the end of lunch (13:30), not 12:00 (QA 2026-12-07).
+    item = _item(type="WEATHER", activity_hint="점심")
+    assert item.event.start_time == 13 * 60 + 30 and not item.assumed
+    assert item.chip == "이치란 끝나고(13:30)부터 비 · 끝나는 시각 미정"
+
+
 def test_weather_parses_clock_times():
     event = _event(type="WEATHER", time_from="12:00", time_to="15:30")
     assert (event.start_time, event.end_time) == (720, 930)
