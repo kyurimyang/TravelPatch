@@ -380,6 +380,11 @@ export interface components {
             type: "CLOSURE";
             /** Activity Id */
             activity_id: string;
+            /**
+             * By User
+             * @default false
+             */
+            by_user: boolean;
         };
         /** Counterfactual */
         Counterfactual: {
@@ -584,7 +589,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "DELAY" | "WEATHER" | "CLOSURE" | "FATIGUE" | "EXTEND" | "WAIT" | "RESERVATION_CHANGE" | "MUST_VISIT" | "UNKNOWN";
+            type: "DELAY" | "WEATHER" | "CLOSURE" | "FATIGUE" | "EXTEND" | "WAIT" | "RESERVATION_CHANGE" | "MUST_VISIT" | "SKIP" | "UNKNOWN";
             /** Delay Minutes */
             delay_minutes?: number | null;
             /** Time From */
@@ -662,6 +667,22 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HoldChip
+         * @description A place the traveller said something about for this change (decision 2026-12-07):
+         *     keep_place = no stand-in for it; may_cut = this time it counts as "선택" (cut first).
+         */
+        HoldChip: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "keep_place" | "may_cut";
+            /** Activity Id */
+            activity_id: string;
+            /** Text */
+            text: string;
         };
         /**
          * InterpretItem
@@ -749,6 +770,11 @@ export interface components {
              */
             wish_chips: components["schemas"]["WishChip"][];
             problem?: components["schemas"]["InterpretProblem"] | null;
+            /**
+             * Holds
+             * @default []
+             */
+            holds: components["schemas"]["HoldChip"][];
         };
         /**
          * LockRequest
@@ -850,6 +876,8 @@ export interface components {
             name: string;
             /** Address */
             address?: string | null;
+            /** Time Zone */
+            time_zone?: string | null;
         };
         /** PlaceNamesRequest */
         PlaceNamesRequest: {
@@ -1135,6 +1163,16 @@ export interface components {
              * @default []
              */
             visited: string[];
+            /**
+             * Keep Place
+             * @default []
+             */
+            keep_place: string[];
+            /**
+             * May Cut
+             * @default []
+             */
+            may_cut: string[];
         };
         /**
          * RecoveryResponse

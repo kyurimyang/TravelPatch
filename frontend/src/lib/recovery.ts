@@ -20,6 +20,10 @@ export type RecoveryState = {
   visited?: string[]
   /** MUST_VISIT: the Google place the user picked, so a stitched patch can add it to the trip. */
   addedPlaceId?: string
+  /** "다른 데로 바꾸긴 싫어": never swapped for a searched place (decision 2026-12-07). */
+  keepPlace?: string[]
+  /** "짧게 봐도 돼": counts as "선택" for this patch only. */
+  mayCut?: string[]
 }
 
 /** Scenario A (Tokyo), with coordinates and travel times inside: works offline, for demos. */
@@ -34,6 +38,7 @@ export function inputFor(
   visited: string[] = [],
   moreEvents: DisruptionEvent[] = [],
   wishes: Wish[] = [],
+  holds: { keepPlace?: string[]; mayCut?: string[] } = {},
 ): RecoveryRequest & RecoveryInput {
   // No substitutes: for a closure the server searches them itself (POST /recoveries). The visited
   // places stay in: the server removes them (services/visited.py, one rule for app and eval).
@@ -48,6 +53,8 @@ export function inputFor(
     wishes,
     substitutes: [],
     keep_ids: [],
+    keep_place: holds.keepPlace ?? [],
+    may_cut: holds.mayCut ?? [],
   }
 }
 

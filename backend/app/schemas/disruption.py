@@ -105,6 +105,15 @@ class InterpretProblem(_Frozen):
     candidates: tuple[str, ...] = ()  # activity ids the user can choose from
 
 
+class HoldChip(_Frozen):
+    """A place the traveller said something about for this change (decision 2026-12-07):
+    keep_place = no stand-in for it; may_cut = this time it counts as "선택" (cut first)."""
+
+    kind: Literal["keep_place", "may_cut"]
+    activity_id: str
+    text: str
+
+
 class InterpretResponse(_Frozen):
     # "ok": every item has an event and nothing is waiting for an answer.
     status: Literal["ok", "needs_input"]
@@ -119,3 +128,5 @@ class InterpretResponse(_Frozen):
     # The wish chips again, with the wish each one stands for (so the screen can take one out).
     wish_chips: tuple[WishChip, ...] = ()
     problem: InterpretProblem | None = None  # the first open question, if any
+    # Sent back with POST /recoveries (keep_place, may_cut), each removable on the screen.
+    holds: tuple[HoldChip, ...] = ()

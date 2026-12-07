@@ -55,7 +55,7 @@ function eventTag(change: RecoveryChange, events: DisruptionEvent[]): string | n
       case 'EXTEND':
         return '말씀하신 대로'
       case 'CLOSURE':
-        return '문 닫아서'
+        return e.by_user ? '빼기로 해서' : '문 닫아서'
     }
   }
   return null

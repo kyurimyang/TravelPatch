@@ -245,9 +245,16 @@ class RecoveryRequest(RecoveryInput):
     response's used_input is what remains. Without `visited` it is a plain RecoveryInput."""
 
     visited: tuple[str, ...] = ()
+    # What the traveller said about single pieces (decision 2026-12-07, InterpretResponse.holds):
+    # keep_place = never swapped for a searched stand-in; may_cut = "선택" tier for this change.
+    # Applied by the server before the engine (services/holds.py); used_input shows the result.
+    keep_place: tuple[str, ...] = ()
+    may_cut: tuple[str, ...] = ()
 
     def plan(self) -> RecoveryInput:
-        return RecoveryInput.model_validate(self.model_dump(exclude={"visited"}))
+        return RecoveryInput.model_validate(
+            self.model_dump(exclude={"visited", "keep_place", "may_cut"})
+        )
 
 
 class SideEffect(_Frozen):

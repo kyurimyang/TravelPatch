@@ -392,3 +392,42 @@
   background: var(--color-surface);
   font-size: var(--text-base);
 }
+
+/* "바꾸지 않아요" / "줄이거나 빼도 돼요": same look as the event chips, one per row. Doubled class
+   wins over `.recover__chips ul/li` (a box per plain chip). */
+.recover__holds.recover__holds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recover__holds.recover__holds li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border: 1.5px dashed var(--tp-denim-deep);
+  border-radius: var(--radius-sm);
+  background: var(--tp-lace);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.recover__holds button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

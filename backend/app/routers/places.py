@@ -1,11 +1,16 @@
+from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.routers.deps import charged_places, get_coord_cache
-from concurrent.futures import ThreadPoolExecutor
-
-from app.schemas.place import PlaceName, PlaceNamesRequest, PlaceNamesResponse, PlaceOption, PlaceSearchResponse
+from app.schemas.place import (
+    PlaceName,
+    PlaceNamesRequest,
+    PlaceNamesResponse,
+    PlaceOption,
+    PlaceSearchResponse,
+)
 from app.services.coord_cache import CoordCache
 from app.services.places_client import GooglePlacesClient, PlacesError
 from app.services.travel_estimate import haversine_km

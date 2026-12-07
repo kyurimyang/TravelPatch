@@ -120,6 +120,7 @@ def _reading(llm: dict) -> InterpretedMessage:
     return InterpretedMessage(
         events=[InterpretedDisruption(**{**blank, **e}) for e in llm["events"]],
         wishes=llm["wishes"],
+        holds=llm.get("holds", []),
     )
 
 
@@ -157,6 +158,8 @@ def test_rules_understand_the_sentence(case):
         assert list(res.chips) == want["chips"]
     if "wishes" in want:
         assert [w.value for w in res.wishes] == want["wishes"]
+    if "holds" in want:
+        assert [(h.kind, h.activity_id, h.text) for h in res.holds] == [tuple(h) for h in want["holds"]]
     if res.status == "ok":
         assert res.problem is None and res.event == res.events[0]
     else:

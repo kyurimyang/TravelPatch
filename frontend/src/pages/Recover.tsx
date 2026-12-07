@@ -246,9 +246,11 @@ export default function Recover() {
     }
     setRebuilding(true)
     try {
-      const response = await buildDisruption({ drafts, wishes, now: nowMin, location_id: where, activities })
+      const built = await buildDisruption({ drafts, wishes, now: nowMin, location_id: where, activities })
+      // The rules step knows nothing of holds ("바꾸지 마", "짧게 봐도 돼"): they stay as they were.
+      const holds = phase.kind === 'result' ? phase.response.holds : []
       setVisitEdits({})
-      setPhase({ kind: 'result', response })
+      setPhase({ kind: 'result', response: { ...built, holds } })
     } catch (e) {
       setPhase({ kind: 'error', message: accessMessage(e) ?? '고친 내용을 반영하지 못했어요. 잠시 뒤 다시 시도해 주세요.' })
     } finally {
@@ -266,6 +268,7 @@ export default function Recover() {
   const ready = response?.status === 'ok' && response.event != null
   // A typed sentence comes back as editable items; quick buttons and the hole alert as plain chips.
   const editable = !!response && (response.items.length > 0 || response.wish_chips.length > 0)
+  const holds = response?.holds ?? []
   const reset = () => {
     setAdded(null)
     setPhase({ kind: 'idle' })
@@ -287,7 +290,7 @@ export default function Recover() {
     ? closedToday
         .filter((id) => !goAnyway[id] && !isVisited(id) && !locked.has(id) && id !== event.location_id)
         .slice(0, Math.max(0, MAX_MORE_EVENTS - moreEvents.length))
-        .map((id) => ({ type: 'CLOSURE', occurred_at: event.occurred_at, location_id: event.location_id, activity_id: id }))
+        .map((id) => ({ type: 'CLOSURE', occurred_at: event.occurred_at, location_id: event.location_id, activity_id: id, by_user: false }))
     : []
 
   return (
@@ -553,6 +556,28 @@ export default function Recover() {
                 }}
               />
             )}
+            {/* What the user said about single pieces (2026-12-07), each one can be taken out. */}
+            {holds.length > 0 && (
+              <ul className="recover__holds">
+                {holds.map((h) => (
+                  <li key={`${h.kind}-${h.activity_id}`}>
+                    <span>{h.text}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        phase.kind === 'result' &&
+                        setPhase({
+                          kind: 'result',
+                          response: { ...phase.response, holds: phase.response.holds.filter((x) => x !== h) },
+                        })
+                      }
+                    >
+                      빼기
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             {ready ? (
               <>
                 {!editable && (
@@ -624,6 +649,8 @@ export default function Recover() {
                   ...autoClosures.map((c) => `${titleOf('activity_id' in c ? c.activity_id : '')} · 오늘 쉬는 날`),
                 ],
                 visited: activities.filter((a) => isVisited(a.id)).map((a) => a.id),
+                keepPlace: holds.filter((h) => h.kind === 'keep_place').map((h) => h.activity_id),
+                mayCut: holds.filter((h) => h.kind === 'may_cut').map((h) => h.activity_id),
               }
               navigate('/recover/patch', { state })
             }}

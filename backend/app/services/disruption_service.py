@@ -14,6 +14,7 @@ from app.schemas.disruption import (
     MAX_ITEMS,
     BuildRequest,
     EventDraft,
+    HoldChip,
     InterpretItem,
     InterpretProblem,
     InterpretRequest,
@@ -24,7 +25,8 @@ from app.schemas.disruption import (
 from app.schemas.enums import Wish
 from app.schemas.events import DelayEvent
 from app.schemas.models import Activity
-from app.services.event_builder import build_item, built_events
+from app.services.event_builder import build_item, built_events, match_activities
+from app.services.josa import with_josa
 
 WISH_CHIPS: dict[Wish, str] = {
     Wish.INDOOR: "실내 위주로 · 야외 조각은 실내 장소를 먼저 찾아요",
@@ -91,6 +93,35 @@ _CANCEL_WORDS = ("취소", "캔슬", "cancel", "없어졌", "못하게됐", "안
 _LESS_WORDS = ("짧게", "줄여도", "빼도", "안가도", "생략", "건너뛰")
 
 
+# What a hold's evidence has to say (as for wishes: real words, and of that kind).
+_HOLD_WORDS = {
+    "keep_place": ("바꾸", "바뀌", "다른데", "다른곳", "대체", "그대로", "꼭거기", "거기로"),
+    "may_cut": _LESS_WORDS + ("안가도", "굳이", "빼도", "줄여"),
+}
+_SKIP_WORDS = ("건너뛰", "빼", "안갈", "생략", "패스", "스킵", "skip", "안가")
+
+
+def holds_from(
+    message: InterpretedMessage, text: str, activities: Sequence[Activity]
+) -> tuple[HoldChip, ...]:
+    """The holds the traveler really said, each on exactly one piece (decision 2026-12-07)."""
+    out: dict[tuple[str, str], HoldChip] = {}
+    for h in message.holds:
+        if not (said(h.evidence, text) and _has(_HOLD_WORDS[h.kind], h.evidence)):
+            continue
+        found = match_activities(h.activity_hint, activities)
+        if len(found) != 1:
+            continue
+        a = found[0]
+        words = (
+            f"{with_josa(a.title, '은/는')} 다른 곳으로 바꾸지 않아요"
+            if h.kind == "keep_place"
+            else f"{with_josa(a.title, '은/는')} 줄이거나 빼도 돼요"
+        )
+        out[(h.kind, a.id)] = HoldChip(kind=h.kind, activity_id=a.id, text=words)
+    return tuple(out.values())
+
+
 def _allowance(e, text: str) -> bool:
     return e.type == "EXTEND" and not e.extra_minutes and _has(_LESS_WORDS, text)
 
@@ -131,6 +162,8 @@ def drafts_from(
         for e in message.events
         # Tiredness only when said (or a rest / less-walking wish said it, below).
         if not (e.type == "FATIGUE" and not _has(_TIRED_WORDS, text)) and not _allowance(e, text)
+        # Leaving a piece out only when the message says so.
+        and not (e.type == "SKIP" and not _has(_SKIP_WORDS, text))
     ]
     unique = list({e.model_dump_json(): e for e in events}.values())
     # "15시까지 비" also heard as a bare "비": the bare one says nothing more (live test).
@@ -156,6 +189,7 @@ def respond(
     now: int,
     location_id: str,
     activities: Sequence[Activity],
+    holds: Sequence[HoldChip] = (),
 ) -> InterpretResponse:
     items = tuple(
         build_item(d, now=now, location_id=location_id, activities=activities) for d in drafts
@@ -178,8 +212,12 @@ def respond(
     )
     # Ready when every event is built and there is something to act on. A wish alone ("실내에
     # 있고 싶어요") still needs an event for the engine: "from now", nothing else happened.
-    if not open_items and not events and wishes:
-        return _wish_only(wishes, now, location_id, chips, wish_chips)
+    holds = tuple(holds)
+    # A hold alone ("파르코는 짧게 봐도 돼") is like a wish alone: the day goes on from now with it.
+    if not open_items and not events and (wishes or holds):
+        return _wish_only(wishes, now, location_id, chips, wish_chips).model_copy(
+            update={"holds": holds}
+        )
     ok = not open_items and bool(events)
     return InterpretResponse(
         status="ok" if ok else "needs_input",
@@ -190,6 +228,7 @@ def respond(
         chips=chips,
         wish_chips=wish_chips,
         problem=None if ok else _problem(open_items[0] if open_items else None),
+        holds=holds,
     )
 
 
@@ -237,8 +276,16 @@ def interpret_disruption(req: InterpretRequest, provider: LLMProvider) -> Interp
         problem = InterpretProblem(code="LLM_FAILED", detail=_TYPE_QUESTION.text)
         return InterpretResponse(status="needs_input", event=None, items=(item,), problem=problem)
     drafts, wishes = drafts_from(message, req.text)
+    holds = holds_from(message, req.text, req.activities)
+    if holds and all(d.type == "UNKNOWN" for d in drafts):
+        drafts = ()  # "파르코는 짧게 봐도 돼" alone is a complete answer, like a wish alone
     return respond(
-        drafts, wishes, now=req.now, location_id=req.location_id, activities=req.activities
+        drafts,
+        wishes,
+        now=req.now,
+        location_id=req.location_id,
+        activities=req.activities,
+        holds=holds,
     )
 
 

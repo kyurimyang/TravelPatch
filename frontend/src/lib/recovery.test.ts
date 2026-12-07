@@ -39,7 +39,7 @@ describe('defaultVisited', () => {
   })
 
   it('never pre-checks what the event is about', () => {
-    const meijiClosed: DisruptionEvent = { type: 'CLOSURE', occurred_at: NOON, activity_id: 'meiji', location_id: 'omotesando' }
+    const meijiClosed: DisruptionEvent = { type: 'CLOSURE', occurred_at: NOON, activity_id: 'meiji', location_id: 'omotesando', by_user: false }
     expect(defaultVisited(samplePlan(), meijiClosed)).toEqual(['harajuku'])
   })
 })

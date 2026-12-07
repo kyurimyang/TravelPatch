@@ -81,3 +81,21 @@ describe('reasonTag for the relaxed plan', () => {
     expect(reasonTag(moved, undefined, [], 'balanced')).toBe('앞 일정이 밀려서')
   })
 })
+
+describe('reasonTag for a piece the user left out', () => {
+  it('says the user chose it, not that it closed', () => {
+    const dropped = {
+      activity_id: 'harajuku',
+      op: 'drop',
+      before: { start: 630, end: 690 },
+      after: null,
+      reason_type: 'binding',
+      reason_data: { forced_by: ['closure'], value: null, minutes_saved: null, value_lost: null },
+      substitute_id: null,
+      needs_check: false,
+    } as unknown as RecoveryChange
+    const skip = { type: 'CLOSURE', occurred_at: 600, location_id: 'hotel', activity_id: 'harajuku', by_user: true } as DisruptionEvent
+    expect(reasonTag(dropped, skip)).toBe('빼기로 해서')
+    expect(reasonTag(dropped, { ...skip, by_user: false } as DisruptionEvent)).toBe('문 닫아서')
+  })
+})

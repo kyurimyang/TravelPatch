@@ -40,6 +40,9 @@ class WeatherEvent(_EventBase):
 class ClosureEvent(_EventBase):
     type: Literal[EventType.CLOSURE] = EventType.CLOSURE
     activity_id: str
+    # The traveller takes the piece out ("다케시타도리는 건너뛸래요", decision 2026-12-07): for the
+    # engine the same as closed; no stand-in is searched for it, and the screen says "직접 뺐어요".
+    by_user: bool = False
 
 
 class FatigueEvent(_EventBase):

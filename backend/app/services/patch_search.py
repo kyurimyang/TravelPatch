@@ -16,7 +16,11 @@ from app.llm.provider import LLMProvider
 from app.schemas.recovery import RecoveryInput, RecoveryResponse
 from app.services.places_client import GooglePlacesClient
 from app.services.recovery_service import run_recovery
-from app.services.substitute_finder import add_substitutes, add_substitutes_for, wants_substitutes
+from app.services.substitute_finder import (
+    add_substitutes_for,
+    closed_targets,
+    indoor_targets,
+)
 
 # How many dropped pieces get a substitute search after the first solve (one LLM call and one
 # Google search each), the most valuable first. Small on purpose: it runs on every patch
@@ -26,15 +30,21 @@ MAX_DROP_SEARCHES = 2
 log = logging.getLogger(__name__)
 
 
-def dropped_worth_a_search(inp: RecoveryInput, response: RecoveryResponse) -> list[str]:
-    """Activities some candidate drops and that have no substitute yet, highest tier first."""
+def dropped_worth_a_search(
+    inp: RecoveryInput, response: RecoveryResponse, keep: frozenset[str] = frozenset()
+) -> list[str]:
+    """Activities some candidate drops and that have no substitute yet, highest tier first.
+    `keep`: pieces the user wants as they are or left out, never swapped (services/holds)."""
     weight = {p.activity_id: p.tier.weight for p in inp.preferences}
     has_sub = {s.replaces for s in inp.substitutes}
     dropped = {
         c.activity_id
         for r in response.candidates
         for c in r.changes
-        if c.op == "drop" and c.activity_id not in has_sub and c.activity_id in weight
+        if c.op == "drop"
+        and c.activity_id not in has_sub
+        and c.activity_id in weight
+        and c.activity_id not in keep
     }
     return sorted(dropped, key=lambda a: (-weight[a], a))[:MAX_DROP_SEARCHES]
 
@@ -57,14 +67,26 @@ def recover_with_search(
     provider: LLMProvider | None,
     places: GooglePlacesClient | None,
     may_search: Callable[[], bool] = lambda: True,
+    keep: frozenset[str] = frozenset(),
 ) -> tuple[RecoveryInput, RecoveryResponse]:
     """The input the answer was solved on (with any substitutes found) and the answer.
-    Without a provider or Google, the engine alone (the same answer as a server with no keys)."""
+    Without a provider or Google, the engine alone (the same answer as a server with no keys).
+    `keep`: pieces never given a stand-in (services/holds.no_stand_in)."""
     can = provider is not None and places is not None
-    if can and wants_substitutes(inp) and may_search():
-        inp = add_substitutes(inp, provider, places)
+    closed = [a for a in closed_targets(inp) if a not in keep]
+    indoor = [a for a in indoor_targets(inp) if a not in keep]
+    if can and (closed or indoor) and may_search():
+        # A closed outdoor piece in the rain is in both lists: one search (an indoor one).
+        inp = add_substitutes_for(
+            inp,
+            [*closed, *indoor],
+            provider,
+            places,
+            indoor=frozenset(indoor),
+            closed=frozenset(closed),
+        )
     response = run_recovery(inp)
-    targets = dropped_worth_a_search(inp, response)
+    targets = dropped_worth_a_search(inp, response, keep)
     if targets and can and may_search():
         richer = add_substitutes_for(inp, targets, provider, places)
         if richer is not inp:

@@ -58,7 +58,10 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
   const source = nav.source
   const event = nav?.event ?? (sample as unknown as RecoveryInput).event
   const chips = nav?.chips ?? []
-  const baseInput = inputFor(plan, event, nav?.visited ?? [], nav?.moreEvents ?? [], nav?.wishes ?? [])
+  const baseInput = inputFor(plan, event, nav?.visited ?? [], nav?.moreEvents ?? [], nav?.wishes ?? [], {
+    keepPlace: nav?.keepPlace,
+    mayCut: nav?.mayCut,
+  })
   const waitIds = new Set(
     [event, ...(nav?.moreEvents ?? [])].flatMap((e) => (e.type === 'WAIT' ? [e.activity_id] : [])),
   )

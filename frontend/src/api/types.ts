@@ -20,6 +20,7 @@ export type EventDraft = Schemas['EventDraft']
 export type Question = Schemas['Question']
 export type BuildRequest = Schemas['BuildRequest']
 export type Wish = Schemas['Wish']
+export type HoldChip = Schemas['HoldChip']
 
 // What the UI needs to name an activity; the engine's changes only carry the id.
 export type ActivityInfo = Pick<Schemas['Activity'], 'id' | 'title' | 'category'>

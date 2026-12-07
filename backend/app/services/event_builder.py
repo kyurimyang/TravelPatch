@@ -244,6 +244,17 @@ def _closure(draft: EventDraft, ctx: _Ctx) -> InterpretItem:
     )
 
 
+def _skip(draft: EventDraft, ctx: _Ctx) -> InterpretItem:
+    """ "다케시타도리는 건너뛸래요": a closure the user chose (decision 2026-12-07)."""
+    activity, _, question = _place(draft, ctx, "어디를 뺄까요?")
+    if activity is None:
+        return _ask(draft, question)
+    event = ClosureEvent(
+        occurred_at=ctx.now, location_id=ctx.location_id, activity_id=activity.id, by_user=True
+    )
+    return InterpretItem(draft=draft, event=event, chip=f"{activity.title} 빼기", question=question)
+
+
 def _fatigue(draft: EventDraft, ctx: _Ctx) -> InterpretItem:
     event = FatigueEvent(occurred_at=ctx.now, location_id=ctx.location_id)
     chip = f"걷는 일정은 원래 길이의 {event.walking_ratio:.0%} 이하로 줄여요"
@@ -338,6 +349,7 @@ _RULES = {
     "DELAY": _delay,
     "WEATHER": _weather,
     "CLOSURE": _closure,
+    "SKIP": _skip,
     "FATIGUE": _fatigue,
     "EXTEND": _extend,
     "WAIT": _wait,

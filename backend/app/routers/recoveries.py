@@ -20,6 +20,7 @@ from app.schemas.recovery import (
     RestoreResponse,
 )
 from app.services.guest_quota import GuestQuota, Kind
+from app.services.holds import apply_may_cut, no_stand_in
 from app.services.lock import lock_in_place
 from app.services.patch_search import recover_with_search
 from app.services.places_client import GooglePlacesClient
@@ -49,8 +50,10 @@ def create_recovery(
     def may_search() -> bool:
         return allow(caller, Kind.LLM, quota) and allow(caller, Kind.PLACES, quota)
 
+    inp = apply_may_cut(inp, req.may_cut)
+    keep = no_stand_in(inp, req.keep_place)
     try:
-        _, response = recover_with_search(inp, provider, places, may_search)
+        _, response = recover_with_search(inp, provider, places, may_search, keep)
     except UnsupportedEventError as e:
         raise HTTPException(status_code=501, detail=str(e)) from e
     return response

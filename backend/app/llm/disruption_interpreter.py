@@ -30,10 +30,12 @@ List EVERY separate thing that happened, in the order said, one item each:
 - EXTEND: the traveler wants MORE TIME at one place of the plan ("여기 20분만 더 있을래",
   "하라주쿠 30분 더", "쇼핑 더 하고 싶어"). Staying longer is EXTEND, never the rest wish.
   Allowing a place to be shorter or skipped ("파르코는 짧게 봐도 돼", "오모테산도는 안 가도 돼")
-  is the opposite: not EXTEND, not any event here; leave it out.
+  is the opposite: not EXTEND, not any event here; it goes in `holds` as may_cut.
 - WAIT: a queue or waiting time at one place of the plan ("대기 40분", "줄이 길어서 30분").
 - RESERVATION_CHANGE: a reservation moved ("스카이 예약이 1시간 앞당겨졌어" -> activity_hint
   "스카이", shift_minutes -60, new_time null; "이자카야 예약을 20시로 바꿨어" -> new_time "20:00").
+- SKIP: the traveler wants to leave out a place of the plan ("다케시타도리는 건너뛸래",
+  "오모테산도 빼 주세요", "카페는 안 갈래") -> activity_hint. Not because it is closed (CLOSURE).
 - MUST_VISIT: the traveler wants to add or must visit a place that is not in the plan
   ("도쿄타워 꼭 가고 싶어", "OO도 넣고 싶어").
 - UNKNOWN: something happened but none of the above fits.
@@ -46,6 +48,11 @@ Also list wishes about the rest of the day, if said:
 - less_walking: wants to walk less.
 - rest: wants a break or a slower day ("좀 쉬고 싶어"). Not more time at one place (that is EXTEND).
 A wish alone is fine: then events may be empty.
+Also list `holds`, what the traveler says about one place of the plan for this change:
+- keep_place: do not swap it for another place ("다른 데로 바꾸긴 싫어", "라멘집은 그대로 갈래").
+- may_cut: it may be shorter or left out if needed ("파르코는 짧게 봐도 돼", "오모테산도는 안 가도
+  돼", "비 오면 굳이 안 가도 될 것 같아"). A wish to leave it out for sure is SKIP, not this.
+Each hold has activity_hint (the place, as said) and evidence (the traveler's words, copied).
 For each wish, `evidence` is the traveler's own words that say that wish, copied exactly from the
 message ("쉬고 싶어", "실내에서", "덜 걷고"). No such words in the message = no wish: never add a
 wish the traveler did not say. A place being closed is not the rest wish ("거기 오늘 쉰대",
@@ -72,8 +79,10 @@ EventKind = Literal[
     "WAIT",
     "RESERVATION_CHANGE",
     "MUST_VISIT",
+    "SKIP",
     "UNKNOWN",
 ]
+HoldKind = Literal["keep_place", "may_cut"]
 WishKind = Literal["indoor", "less_walking", "rest"]
 
 
@@ -87,7 +96,7 @@ class InterpretedDisruption(BaseModel):
     time_to: str | None = Field(description="WEATHER: end time, HH:MM, only if stated")
     whole_day: bool | None = Field(description="WEATHER: true only if said to last all day")
     activity_hint: str | None = Field(
-        description="CLOSURE/EXTEND/WAIT/RESERVATION_CHANGE/MUST_VISIT: the place, as said"
+        description="CLOSURE/SKIP/EXTEND/WAIT/RESERVATION_CHANGE/MUST_VISIT/DELAY/WEATHER: the place"
     )
     extra_minutes: int | None = Field(description="EXTEND: extra minutes at the place")
     wait_minutes: int | None = Field(description="WAIT: minutes of queue or waiting")
@@ -102,9 +111,17 @@ class HeardWish(BaseModel):
     evidence: str = Field(description="the traveler's words that say this wish, copied exactly")
 
 
+class HeardHold(BaseModel):
+    kind: HoldKind
+    activity_hint: str = Field(description="the place of the plan, as said")
+    evidence: str = Field(description="the traveler's words that say this, copied exactly")
+
+
 class InterpretedMessage(BaseModel):
     events: list[InterpretedDisruption]
     wishes: list[HeardWish]
+    # Default for readings recorded before holds existed (fixtures); the model always writes it.
+    holds: list[HeardHold] = Field(default_factory=list)
 
 
 def _squeeze(s: str) -> str:

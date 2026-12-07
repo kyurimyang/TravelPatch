@@ -38,7 +38,7 @@ export function closable(plan: BuiltPlan, now: number): BuiltPlan['activities'] 
 
 /** A ready answer with one event, shaped like the server's (Recover shows both the same way). */
 export function ok(event: DisruptionEvent, chips: string[]): InterpretResponse {
-  return { status: 'ok', event, events: [event], items: [], wishes: [], chips, wish_chips: [], problem: null }
+  return { status: 'ok', event, events: [event], items: [], wishes: [], chips, wish_chips: [], problem: null, holds: [] }
 }
 
 /** The event (and the chips shown for it) for a quick button and the choice made under it.
@@ -64,7 +64,7 @@ export function quickResponse(
       ])
     }
     case 'closed':
-      return ok({ type: 'CLOSURE', occurred_at: now, activity_id: String(value), location_id: where }, [
+      return ok({ type: 'CLOSURE', occurred_at: now, activity_id: String(value), location_id: where, by_user: false }, [
         `${titleOf(String(value))} · 문을 닫았어요`,
       ])
     case 'tired':
