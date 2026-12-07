@@ -1700,5 +1700,54 @@
     ]
    ]
   }
+ },
+ {
+  "id": "skip_and_holds",
+  "day": "tokyo",
+  "now": "08:50",
+  "at": "hotel",
+  "text": "다케시타 거리는 사람 너무 많아서 건너뛸래요. 오모테산도는 짧게 봐도 돼요. 라멘은 다른 데로 바꾸기 싫어요",
+  "llm": {
+   "events": [
+    {
+     "type": "SKIP",
+     "activity_hint": "다케시타 거리"
+    }
+   ],
+   "wishes": [],
+   "holds": [
+    {
+     "kind": "may_cut",
+     "activity_hint": "오모테산도",
+     "evidence": "오모테산도는 짧게 봐도 돼요"
+    },
+    {
+     "kind": "keep_place",
+     "activity_hint": "라멘",
+     "evidence": "다른 데로 바꾸기 싫어요"
+    }
+   ]
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "CLOSURE"
+   ],
+   "chips": [
+    "하라주쿠 다케시타 거리 빼기"
+   ],
+   "holds": [
+    [
+     "may_cut",
+     "omotesando",
+     "오모테산도 산책은 줄이거나 빼도 돼요"
+    ],
+    [
+     "keep_place",
+     "ramen",
+     "라멘 점심은 다른 곳으로 바꾸지 않아요"
+    ]
+   ]
+  }
  }
 ]

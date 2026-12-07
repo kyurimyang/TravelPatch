@@ -90,7 +90,7 @@ _TIRED_WORDS = (
 _CANCEL_WORDS = ("취소", "캔슬", "cancel", "없어졌", "못하게됐", "안된대")
 # "파르코는 짧게 봐도 돼요" came back as EXTEND with no minutes (live test 2026-12-07, both runs):
 # a stay with no length said, in a message that only allows less, is dropped, not asked.
-_LESS_WORDS = ("짧게", "줄여도", "빼도", "안가도", "생략", "건너뛰")
+_LESS_WORDS = ("짧게", "줄여도", "빼도", "안가도", "생략", "건너뛰", "건너뛸")
 
 
 # What a hold's evidence has to say (as for wishes: real words, and of that kind).
@@ -98,7 +98,24 @@ _HOLD_WORDS = {
     "keep_place": ("바꾸", "바뀌", "다른데", "다른곳", "대체", "그대로", "꼭거기", "거기로"),
     "may_cut": _LESS_WORDS + ("안가도", "굳이", "빼도", "줄여"),
 }
-_SKIP_WORDS = ("건너뛰", "빼", "안갈", "생략", "패스", "스킵", "skip", "안가")
+# Stems as typed: "건너뛰고" and "건너뛸래요" share only "건너" (뛰 / 뛸 are different syllables), so
+# both spellings are listed (live UI test 2026-12-07: "건너뛸래요" was silently dropped).
+_SKIP_WORDS = (
+    "건너뛰",
+    "건너뛸",
+    "건너뜀",
+    "건너띄",
+    "빼",
+    "뺄",
+    "안갈",
+    "안가",
+    "안들",
+    "생략",
+    "제외",
+    "패스",
+    "스킵",
+    "skip",
+)
 
 
 def holds_from(
