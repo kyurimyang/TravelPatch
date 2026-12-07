@@ -1,0 +1,16 @@
+# One line ending for every text file, on every machine (planned 2026-11-24, done 2026-12-07).
+# The repository already stores LF everywhere; a Windows checkout with CRLF files read as 132
+# modified files to any git that did not convert them. With this, git compares text files
+# after turning CRLF into LF, and checks them out as LF on Windows too.
+* text=auto eol=lf
+
+# Never touched as text
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
