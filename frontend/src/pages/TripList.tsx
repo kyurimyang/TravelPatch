@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { formatTime, tripLength } from '../lib/time'
 import { needsCheck, nextItem, tripNow, tripPhase, type TripPhase } from '../lib/today'
 import { usePlaceNames } from '../lib/usePlaceNames'
+import { mapTitle } from '../lib/quilt'
 import { useZones, zoneProbe } from '../lib/zones'
 import { useTrip, type Trip } from '../store/trip'
 import { StateCard } from '../components/StateCard'
@@ -70,7 +71,7 @@ export default function TripList() {
             </span>
             {next && (
               <span className="trip-card__next">
-                다음 <b>{formatTime(next.start!)}</b> {next.title}
+                다음 <b>{formatTime(next.start!)}</b> {mapTitle(next.title)}
               </span>
             )}
             {checks > 0 && <span className="trip-card__chip trip-card__chip--warn">확인 필요 {checks}</span>}
@@ -109,10 +110,13 @@ export default function TripList() {
             {t.patches.length > 0 && <span className="trip-card__patches">패치 {t.patches.length}</span>}
           </span>
         </button>
-        {/* Under the pass, not on it: the pass itself opens the trip. */}
+        {/* A pencil beside the bin, on the pass like it (QA 2026-12-07: a tab hanging under the
+            pass looked stuck on). The pass itself still opens the trip. */}
         {phase !== 'past' && confirming !== t.id && (
-          <Link className="trip-card__edit" to={`/trips/${t.id}/edit`} aria-label={`${t.city} 여행 고치기`}>
-            여행 고치기
+          <Link className="trip-card__edit" to={`/trips/${t.id}/edit`} aria-label={`${t.city} 여행 고치기`} title="여행 고치기">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />
+            </svg>
           </Link>
         )}
         {confirming === t.id ? (

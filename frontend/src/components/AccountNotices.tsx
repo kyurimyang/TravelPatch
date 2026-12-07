@@ -69,21 +69,27 @@ export function GuestMoveNotice() {
     setLater(true)
   }
 
+  // One slim strip (QA 2026-12-07: the full card was a third of the trip list). × puts it off for
+  // this visit; the two real answers stay one tap away.
   if (guestToMove > 0 && !later) {
     return (
-      <section className="account-notice tp-fabric" role="dialog" aria-label="이 기기의 여행 옮기기">
-        <b className="account-notice__title">로그인 전에 만든 여행이 {guestToMove}개 있어요</b>
-        <p className="account-notice__text">계정으로 옮기면 다른 기기에서도 볼 수 있어요.</p>
-        <div className="account-notice__actions">
-          <button type="button" className="account-notice__btn account-notice__btn--main" onClick={() => moveGuestTrips(true)}>
-            계정으로 옮기기
+      <section className="guest-strip" role="region" aria-label="이 기기의 여행 옮기기">
+        <p className="guest-strip__text">
+          <b>로그인 전에 만든 여행 {guestToMove}개</b>
+          <span>계정으로 옮기면 다른 기기에서도 보여요</span>
+        </p>
+        <div className="guest-strip__actions">
+          <button type="button" className="guest-strip__main" onClick={() => moveGuestTrips(true)}>
+            옮기기
           </button>
-          <button type="button" className="account-notice__btn" onClick={() => moveGuestTrips(false)}>
-            이 기기에만 두기
+          <button type="button" className="guest-strip__quiet" onClick={() => moveGuestTrips(false)}>
+            이 기기에만
           </button>
         </div>
-        <button type="button" className="account-notice__later" onClick={putOff}>
-          나중에
+        <button type="button" className="guest-strip__close" aria-label="나중에 묻기" onClick={putOff}>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <path d="M3 3l8 8M11 3l-8 8" />
+          </svg>
         </button>
       </section>
     )
