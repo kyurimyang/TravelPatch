@@ -3,7 +3,13 @@
 // nothing is said (the time change on the row already shows what happened, 2026-11-27).
 import type { DisruptionEvent, RecoveryChange } from '../api/types'
 
-const TIER_BY_VALUE: Record<number, string> = { 5: '꼭', 3: '좋음', 1: '선택' }
+// Why a piece was cut, in the words of its tier (QA 2026-12-07: "‘좋음’ 일정이라" showed the grade
+// label and read as nothing).
+const CUT_BY_VALUE: Record<number, string> = {
+  5: '시간이 모자라서',
+  3: '꼭 갈 곳은 아니라서',
+  1: '빼도 되는 곳이라',
+}
 
 // Broken by the original slot on its own (with the event), whatever else moves: locking the piece
 // back there always fails. travel / deadline / reservation can clear once other pieces move.
@@ -67,8 +73,7 @@ export function reasonTag(change: RecoveryChange, event?: DisruptionEvent, more:
     return TAG[kind] ?? null
   }
   if (change.reason_type === 'value' && data?.value != null && (change.op === 'drop' || change.op === 'shrink')) {
-    const tier = TIER_BY_VALUE[data.value]
-    return tier ? `‘${tier}’ 일정이라` : null
+    return CUT_BY_VALUE[data.value] ?? null
   }
   if (change.op === 'substitute') return '원래 곳에 못 가서'
   return null

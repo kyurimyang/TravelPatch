@@ -29,7 +29,7 @@ describe('reasonTag', () => {
 
   it('a value choice names the tier', () => {
     const cut = { ...forced('drop'), reason_type: 'value', reason_data: { forced_by: [], value: 1 } } as RecoveryChange
-    expect(reasonTag(cut)).toBe('‘선택’ 일정이라')
+    expect(reasonTag(cut)).toBe('빼도 되는 곳이라')
   })
 
   it('a piece an event names says so, with the event’s own number', () => {

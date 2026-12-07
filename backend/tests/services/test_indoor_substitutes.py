@@ -35,6 +35,20 @@ def test_google_types_decide_inside_or_outside_only_when_clear():
     assert place_outdoor(("park", "cafe")) is None  # a cafe in a park: not settled
 
 
+def test_the_title_settles_it_only_when_google_types_do_not():
+    # Live QA 2026-12-07: a shrine walk and a street were "unknown", so rain all day kept both.
+    assert place_outdoor(("place_of_worship", "tourist_attraction"), "메이지신궁 산책") is True
+    assert place_outdoor(("tourist_attraction",), "하라주쿠 다케시타도리 구경") is True
+    assert place_outdoor(("tourist_attraction",), "감천문화마을") is True
+    assert place_outdoor(("tourist_attraction",), "시부야 스카이") is None  # nothing said
+    assert place_outdoor(("tourist_attraction",), "닭도리탕 맛집") is None  # not a street
+    assert place_outdoor(("tourist_attraction",), "공원 옆 미술관") is None  # both sides
+    # Google's own answer wins over the title, and Google's own mix stays unknown.
+    assert place_outdoor(("museum",), "박물관 정원 산책") is False
+    assert place_outdoor(("park", "cafe"), "공원 산책") is None
+    assert place_outdoor(("city_park",)) is True
+
+
 def test_a_substitute_carries_what_google_says_about_it():
     target = next(a for a in load_scenario_a().activities if a.id == "harajuku")
     hit = PlaceCandidate(

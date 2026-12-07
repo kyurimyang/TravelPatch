@@ -321,7 +321,9 @@
 
 .recover__where {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  /* The time keeps room for "오전 09:25" and the picker icon on a 375px phone (QA 2026-12-07:
+     it read "오전 09:2…"); the place select ellipsizes long names instead. */
+  grid-template-columns: minmax(8.75rem, 1fr) minmax(0, 1.2fr);
   gap: var(--space-3);
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -357,6 +359,10 @@
   font: inherit;
   font-size: var(--text-md);
   color: var(--color-text);
+}
+
+.recover__where input[type='time'] {
+  padding-inline: var(--space-2) var(--space-1);
 }
 
 /* The one choice under a quick button (how long / which place / from when). Scoped classes:

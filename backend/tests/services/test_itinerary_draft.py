@@ -257,3 +257,16 @@ def test_written_lengths_reads_the_usual_ways_of_writing_one():
     assert 90 in written_lengths("1시간 30분")
     assert written_lengths("1.5시간 · 2 hours · 45 min") == {90, 120, 45}
     assert written_lengths("16시 우에노") == frozenset()  # a clock time, not a length
+
+
+def test_booking_and_length_notes_leave_the_title():
+    # Live QA 2026-12-07: the note showed twice on every chip ("★예약 14:00★ 예약 14:00 → 13:00").
+    from app.services.itinerary_draft import _title
+
+    assert _title("시부야 스카이 ★예약 14:00★") == "시부야 스카이"
+    assert _title("저녁 스시 잔마이 예약 19시 (2시간)") == "저녁 스시 잔마이"
+    assert _title("팀랩 (예약 오후 3시 30분)") == "팀랩"
+    # Anything else stays as written, and a title that is only the note keeps it.
+    assert _title("이자카야 예약필수") == "이자카야 예약필수"
+    assert _title("예약 확인하기") == "예약 확인하기"
+    assert _title("예약 14:00") == "예약 14:00"

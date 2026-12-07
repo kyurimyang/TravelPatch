@@ -15,7 +15,7 @@ export function PieceStrip({ changes, titleOf }: { changes: RecoveryChange[]; ti
     <div className="piece-strip">
       <p className="piece-strip__check">
         <span aria-hidden="true" />
-        {withJosa(names.join(', '), '은/는')} 미리 알 수 없는 게 있어요. 가서 한 번 확인해 주세요
+        {withJosa(names.join(', '), '은/는')} 그때 운영하는지 미리 알 수 없어요. 가기 전에 한 번 확인해 주세요
       </p>
     </div>
   )

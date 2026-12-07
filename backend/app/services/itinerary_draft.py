@@ -157,9 +157,26 @@ def _align(
     return out, used
 
 
+# Booking and length notes written on the title line ("시부야 스카이 ★예약 14:00★",
+# "저녁 스시 잔마이 예약 19시 (2시간)"). They are read into reservation_time / stay_minutes, so
+# left in the title they showed twice on every chip (live QA 2026-12-07: "시부야 스카이 ★예약
+# 14:00★ 예약 14:00 → 13:00"). Only these exact shapes go; any other word stays as written.
+_BOOKING_NOTE_RE = re.compile(
+    r"[★☆*]*\s*\(?\s*예약(?:\s*(?:완료|됨|필수))?\s*"
+    r"(?:(?:오전|오후)\s*)?\d{1,2}(?:\s*[:：]\s*\d{2}|\s*시(?:\s*\d{1,2}\s*분|\s*반)?)?"
+    r"\s*\)?\s*[★☆*]*"
+)
+_LENGTH_NOTE_RE = re.compile(
+    r"\(\s*(?:약\s*)?\d+(?:\.\d+)?\s*(?:시간(?:\s*반|\s*\d+\s*분)?|분)(?:\s*정도)?\s*\)"
+)
+
+
 def _title(raw: str) -> str:
     match = _LABEL_RE.match(raw.strip())
-    return match.group(1).strip() if match else raw
+    title = match.group(1).strip() if match else raw
+    cleaned = _LENGTH_NOTE_RE.sub(" ", _BOOKING_NOTE_RE.sub(" ", title))
+    cleaned = " ".join(cleaned.split()).strip(" -—·,")
+    return cleaned or title
 
 
 def _squash(text: str) -> str:
