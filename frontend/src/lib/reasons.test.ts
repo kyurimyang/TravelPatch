@@ -64,3 +64,20 @@ describe('canLock', () => {
     expect(canLock(forced('extend', 'travel'))).toBe(false)
   })
 })
+
+describe('reasonTag for the relaxed plan', () => {
+  it('says the gap, not a late piece before', () => {
+    const moved = {
+      activity_id: 'a',
+      op: 'move',
+      before: { start: 600, end: 660 },
+      after: { start: 615, end: 675 },
+      reason_type: 'binding',
+      reason_data: { forced_by: ['travel'], value: null, minutes_saved: null, value_lost: null },
+      substitute_id: null,
+      needs_check: false,
+    } as unknown as RecoveryChange
+    expect(reasonTag(moved, undefined, [], 'relaxed')).toBe('여유를 두려고')
+    expect(reasonTag(moved, undefined, [], 'balanced')).toBe('앞 일정이 밀려서')
+  })
+})

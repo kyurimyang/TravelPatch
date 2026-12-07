@@ -256,3 +256,19 @@ def test_more_events_are_deterministic():
     rain = WeatherEvent(occurred_at=NOW, start_time=13 * 60)
     queue = WaitEvent(occurred_at=NOW, activity_id="ramen", minutes=30)
     assert recover(_day(rain, queue)) == recover(_day(rain, queue))
+
+
+def test_relaxed_is_not_offered_when_it_only_moves_what_was_not_broken():
+    """QA 2026-12-07: the sky closed at 17:00 and "여유 보존" moved the whole morning later for
+    its 20-minute gaps (here: the afternoon café). Without a rest wish or tiredness, no candidate changes a piece that every
+    other candidate keeps; with the wish it is offered first."""
+    from app.engine.recover import recover
+
+    inp = load_scenario_a()
+    closed = inp.model_copy(
+        update={"event": ClosureEvent(occurred_at=530, location_id="hotel", activity_id="cafe")}
+    )
+    shown = [r.strategy for r in recover(closed)]
+    assert shown and "relaxed" not in shown
+    rested = closed.model_copy(update={"wishes": (Wish.REST,)})
+    assert recover(rested, strategies_for(rested.wishes))[0].strategy == "relaxed"

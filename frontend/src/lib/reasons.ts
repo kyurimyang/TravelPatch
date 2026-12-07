@@ -63,13 +63,20 @@ function eventTag(change: RecoveryChange, events: DisruptionEvent[]): string | n
 
 /** A few words saying why, or null when the engine has no single reason (never invented).
  * `event` is the main event; `more` the rest of the same sentence. */
-export function reasonTag(change: RecoveryChange, event?: DisruptionEvent, more: DisruptionEvent[] = []): string | null {
+export function reasonTag(
+  change: RecoveryChange,
+  event?: DisruptionEvent,
+  more: DisruptionEvent[] = [],
+  strategy?: string,
+): string | null {
   const named = eventTag(change, event ? [event, ...more] : more)
   if (named) return named
   const data = change.reason_data
   if (change.reason_type === 'binding' && data?.forced_by.length) {
     const kind = data.forced_by[0]
     if (kind === 'past' && event?.type === 'DELAY') return '늦어져서'
+    // The relaxed plan's 20-minute gaps move pieces too: not "the one before ran late" (QA 2026-12-07).
+    if (kind === 'travel' && strategy === 'relaxed') return '여유를 두려고'
     return TAG[kind] ?? null
   }
   if (change.reason_type === 'value' && data?.value != null && (change.op === 'drop' || change.op === 'shrink')) {

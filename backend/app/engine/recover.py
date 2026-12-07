@@ -9,7 +9,7 @@ from app.engine.constraint_builder import solver_view
 from app.engine.local_search import improve_order, rescue_order
 from app.engine.presets import SHOWN_CANDIDATES, STRATEGIES, Strategy
 from app.engine.reasons import explain_changes
-from app.schemas.enums import Wish
+from app.schemas.enums import EventType, Wish
 from app.schemas.recovery import RecoveryInput, RecoveryResult
 
 __all__ = ["Discard", "original_order", "recover", "solve_candidate"]  # re-exported for callers
@@ -72,8 +72,12 @@ def recover(
                 inp, rescued.changes, searcher.min_buffer, **strategy_rules(searcher)
             )
             results.append(rescued.model_copy(update={"changes": explained}))
-    if Wish.REST not in inp.wishes:
-        results = [r for r in results if not _just_later(r, results)]
+    if Wish.REST not in inp.wishes and not any(e.type == EventType.FATIGUE for e in inp.events):
+        results = [
+            r
+            for r in results
+            if not _just_later(r, results) and not _moves_the_unbroken(r, results)
+        ]
     return _most_distinct(results, limit)
 
 
@@ -87,6 +91,22 @@ def _pieces(r: RecoveryResult) -> dict[str, tuple]:
         )
         for c in r.changes
     }
+
+
+def _moves_the_unbroken(r: RecoveryResult, results: list[RecoveryResult]) -> bool:
+    """The relaxed candidate that changes pieces every other candidate leaves alone (QA
+    2026-12-07): Shibuya Sky closed at 17:00 and "여유 보존" moved the whole morning up to 55
+    minutes later and cut the shopping, only for its 20-minute gaps. With no "쉬고 싶어" and no
+    tiredness, nobody asked for that slack, so it is not offered."""
+    if r.strategy != "relaxed":
+        return False
+    others = [k for k in results if k is not r]
+    if not others:
+        return False
+    untouched = {c.activity_id for c in others[0].changes if c.op == "keep"}.intersection(
+        *({c.activity_id for c in k.changes if c.op == "keep"} for k in others[1:])
+    )
+    return any(c.op != "keep" and c.activity_id in untouched for c in r.changes)
 
 
 def _just_later(r: RecoveryResult, results: list[RecoveryResult]) -> bool:

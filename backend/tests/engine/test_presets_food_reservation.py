@@ -89,15 +89,15 @@ def test_shown_candidates_are_deterministic() -> None:
 
 
 def test_the_extra_one_left_out_is_the_most_alike() -> None:
-    # i07_delay: balanced, low_travel, relaxed, food, reservation are all distinct (5 since the
-    # relocation search, 2026-11-22; 4 before); those not shown must be the closest to those
-    # shown (fewest activities that differ).
+    # i07_delay: balanced, low_travel, food, reservation are all distinct (relaxed is not offered
+    # since 2026-12-07: with no rest wish it moved a piece every other candidate left alone);
+    # those not shown must be the closest to those shown (fewest activities that differ).
     from app.engine.recover import shown_distance
 
     inp = load_scenario("eval50/i07_delay.json")
     shown = recover(inp)
     everything = recover(inp, limit=None)
-    assert len(everything) == 5 and len(shown) == 3
+    assert len(everything) == 4 and len(shown) == 3
     left_out = [r for r in everything if r not in shown]
     for lo in left_out:
         worst = min(min(shown_distance(lo, s) for s in shown[:k]) for k in (1, 2))

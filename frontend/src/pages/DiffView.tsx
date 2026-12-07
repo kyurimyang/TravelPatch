@@ -296,7 +296,7 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
             iconOf={iconOf}
             travel={SHOW_LEG_CHIPS ? currentInput.travel : undefined}
             mode={SHOW_LEG_CHIPS ? currentInput.day.travel_mode : undefined}
-            tagOf={(change) => reasonTag(change, event, nav?.moreEvents ?? [])}
+            tagOf={(change) => reasonTag(change, event, nav?.moreEvents ?? [], result.strategy)}
             // A piece made longer by a queue says "대기", not "연장": the user asked for no more time.
             labelOf={(change) =>
               change.op !== 'drop' && change.op !== 'substitute' && waitIds.has(change.activity_id) ? '대기' : undefined
