@@ -64,7 +64,33 @@ _MEAL_TIMES = (
     ("점심", 10 * 60 + 30, 16 * 60),
     ("저녁", 16 * 60, 24 * 60),
 )
-_FILLER = ("예약시간", "예약", "시간", "에서", "에", "도", "은", "는", "이", "가", "집")
+_FILLER = (
+    "예약시간",
+    "예약",
+    "시간",
+    "앞에서",
+    "앞에",
+    "앞",
+    "근처",
+    "에서",
+    "에",
+    "도",
+    "은",
+    "는",
+    "이",
+    "가",
+    "집",
+)
+# A street said one way and saved another ("다케시타도리" / "하라주쿠 다케시타 거리", live eval
+# 2026-12-07): compared without the street word.
+_STREET_WORDS = ("도리", "거리", "street", "dori")
+
+
+def _without_street(text: str) -> str:
+    out = text
+    for w in _STREET_WORDS:
+        out = out.replace(w, "")
+    return out
 
 
 def _by_kind(hint: str, activities: Sequence[Activity]) -> list[Activity]:
@@ -88,6 +114,13 @@ def _strip_filler(hint: str) -> str:
     return out
 
 
+def _street_match(hint: str, activities: Sequence[Activity]) -> list[Activity]:
+    wanted = _without_street(_strip_filler(hint))
+    if len(wanted) < 2:
+        return []
+    return [a for a in activities if wanted in _without_street(_normalize(a.title))]
+
+
 def match_activities(hint: str, activities: Sequence[Activity]) -> list[Activity]:
     """Exact title, then "one contains the other" (also without trailing particles like
     "예약"/"에서"), then a kind of place ("점심 식당" -> the lunch). Returns every fit: the
@@ -102,7 +135,7 @@ def match_activities(hint: str, activities: Sequence[Activity]) -> list[Activity
         found = [a for a in activities if w in _normalize(a.title) or _normalize(a.title) in w]
         if found:
             return found
-    return _by_kind(hint, activities)
+    return _street_match(hint, activities) or _by_kind(hint, activities)
 
 
 class _Ctx:

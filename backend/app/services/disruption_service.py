@@ -6,6 +6,7 @@ whole answer: what was understood comes back as chips, and only what is missing 
 edited drafts (`build_disruption`), without the LLM.
 """
 
+import re
 from collections.abc import Sequence
 
 from app.llm.disruption_interpreter import InterpretedMessage, interpret, said
@@ -40,6 +41,18 @@ _PROBLEM_CODE = {
     "type": "UNKNOWN_TYPE",
     "activity_id": "NO_MATCH",
 }
+
+
+_ALL_DAY_WORDS = ("하루종일", "종일", "내내", "하루내", "allday", "all day")
+# Rain said as a condition, not as weather ("비 오면 굳이 안 가도 돼", live eval 2026-12-07).
+_RAIN_IF = re.compile(r"비\s*가?\s*(오면|올\s*때|올\s*경우)")
+_RAIN_IS = re.compile(
+    r"(비|소나기|rain)\s*(가|도|는)?\s*(와|온|오고|오기|오는|내리|내려|쏟|왔|올\s*거|예보|그치)"
+)
+
+
+def _rain_only_if(text: str) -> bool:
+    return bool(_RAIN_IF.search(text)) and not _RAIN_IS.search(text)
 
 
 def _rain_said_when(e) -> bool:
@@ -174,9 +187,16 @@ def drafts_from(
             if said(w.evidence, text) and _has(_WISH_WORDS[Wish(w.wish)], w.evidence)
         )
     )
+    all_day = _has(_ALL_DAY_WORDS, text)
+    events = [
+        # "하루 종일" only when said (live eval 2026-12-07: "비가 많이 오고 있어" came back all day).
+        e.model_copy(update={"whole_day": None}) if e.whole_day and not all_day else e
+        for e in message.events
+        if not (e.type == "WEATHER" and _rain_only_if(text))
+    ]
     events = [
         e.model_copy(update={"type": "CLOSURE"}) if _cancelled(e, text) else e
-        for e in message.events
+        for e in events
         # Tiredness only when said (or a rest / less-walking wish said it, below).
         if not (e.type == "FATIGUE" and not _has(_TIRED_WORDS, text)) and not _allowance(e, text)
         # Leaving a piece out only when the message says so.

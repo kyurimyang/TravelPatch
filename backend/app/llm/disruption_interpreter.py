@@ -39,6 +39,7 @@ List EVERY separate thing that happened, in the order said, one item each:
 - MUST_VISIT: the traveler wants to add or must visit a place that is not in the plan
   ("도쿄타워 꼭 가고 싶어", "OO도 넣고 싶어").
 - UNKNOWN: something happened but none of the above fits.
+Rain said only as a condition ("비 오면 안 가도 돼", "비 올 때는") is not a WEATHER event.
 A cause said in passing is still its own event: "비가 와서 실내에 있고 싶어" = WEATHER plus the
 indoor wish; "피곤하고 비도 와서 쉬고 싶어" = FATIGUE and WEATHER plus the rest wish;
 "비 와서 덜 걷고 싶어" = WEATHER (it is raining now) plus the less_walking wish. Rain is never only

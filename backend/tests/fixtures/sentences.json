@@ -1749,5 +1749,117 @@
     ]
    ]
   }
+ },
+ {
+  "id": "live_heavy_rain_not_all_day",
+  "day": "london",
+  "now": "11:00",
+  "at": "museum",
+  "text": "비가 많이 오고 있어",
+  "llm": {
+   "events": [
+    {
+     "type": "WEATHER",
+     "whole_day": true
+    }
+   ],
+   "wishes": []
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "WEATHER"
+   ],
+   "chips": [
+    "지금(11:00)부터 비 · 끝나는 시각 미정"
+   ]
+  }
+ },
+ {
+  "id": "live_street_said_dori",
+  "day": "tokyo",
+  "now": "10:00",
+  "at": "meiji",
+  "text": "다케시타도리가 오늘 휴무래요",
+  "llm": {
+   "events": [
+    {
+     "type": "CLOSURE",
+     "activity_hint": "다케시타도리"
+    }
+   ],
+   "wishes": []
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "CLOSURE"
+   ],
+   "chips": [
+    "하라주쿠 다케시타 거리 이용 불가"
+   ]
+  }
+ },
+ {
+  "id": "live_in_front_of",
+  "day": "tokyo",
+  "now": "12:50",
+  "at": "ramen",
+  "text": "라멘집 앞에 대기가 1시간이래요",
+  "llm": {
+   "events": [
+    {
+     "type": "WAIT",
+     "activity_hint": "라멘집 앞",
+     "wait_minutes": 60
+    }
+   ],
+   "wishes": []
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "WAIT"
+   ],
+   "chips": [
+    "라멘 점심 대기 60분"
+   ]
+  }
+ },
+ {
+  "id": "live_rain_as_condition",
+  "day": "tokyo",
+  "now": "10:00",
+  "at": "meiji",
+  "text": "오모테산도는 비 오면 굳이 안 가도 될 것 같아요",
+  "llm": {
+   "events": [
+    {
+     "type": "WEATHER",
+     "whole_day": true
+    }
+   ],
+   "wishes": [],
+   "holds": [
+    {
+     "kind": "may_cut",
+     "activity_hint": "오모테산도",
+     "evidence": "굳이 안 가도"
+    }
+   ]
+  },
+  "expect": {
+   "status": "ok",
+   "types": [
+    "DELAY"
+   ],
+   "holds": [
+    [
+     "may_cut",
+     "omotesando",
+     "오모테산도 산책은 줄이거나 빼도 돼요"
+    ]
+   ]
+  }
  }
 ]
