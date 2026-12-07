@@ -204,6 +204,10 @@
 }
 
 .trip-card__chip--warn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.35;
   margin-top: var(--space-1);
   border-color: var(--op-shrink-edge);
   background: var(--op-shrink-bg);

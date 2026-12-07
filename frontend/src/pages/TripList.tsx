@@ -76,7 +76,8 @@ export default function TripList() {
             {checks > 0 && <span className="trip-card__chip trip-card__chip--warn">확인 필요 {checks}</span>}
             {phase !== 'past' && overlaps(t).length > 0 && (
               <span className="trip-card__chip trip-card__chip--warn">
-                날짜가 겹쳐요 · {overlaps(t).map((o) => o.city).join(', ')}
+                날짜가 겹쳐요 · {overlaps(t)[0].city}
+                {overlaps(t).length > 1 && ` 외 ${overlaps(t).length - 1}개`}
               </span>
             )}
           </span>
