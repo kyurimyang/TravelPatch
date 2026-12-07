@@ -1416,6 +1416,10 @@
     },
     {
      "type": "FATIGUE"
+    },
+    {
+     "type": "EXTEND",
+     "activity_hint": "쇼핑"
     }
    ],
    "wishes": [

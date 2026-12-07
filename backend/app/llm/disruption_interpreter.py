@@ -29,6 +29,8 @@ List EVERY separate thing that happened, in the order said, one item each:
   기운"). A hectic morning, a delay or a long queue is not FATIGUE unless tiredness is said.
 - EXTEND: the traveler wants MORE TIME at one place of the plan ("여기 20분만 더 있을래",
   "하라주쿠 30분 더", "쇼핑 더 하고 싶어"). Staying longer is EXTEND, never the rest wish.
+  Allowing a place to be shorter or skipped ("파르코는 짧게 봐도 돼", "오모테산도는 안 가도 돼")
+  is the opposite: not EXTEND, not any event here; leave it out.
 - WAIT: a queue or waiting time at one place of the plan ("대기 40분", "줄이 길어서 30분").
 - RESERVATION_CHANGE: a reservation moved ("스카이 예약이 1시간 앞당겨졌어" -> activity_hint
   "스카이", shift_minutes -60, new_time null; "이자카야 예약을 20시로 바꿨어" -> new_time "20:00").

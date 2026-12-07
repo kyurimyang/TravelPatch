@@ -86,6 +86,13 @@ _TIRED_WORDS = (
     "hurt",
 )
 _CANCEL_WORDS = ("취소", "캔슬", "cancel", "없어졌", "못하게됐", "안된대")
+# "파르코는 짧게 봐도 돼요" came back as EXTEND with no minutes (live test 2026-12-07, both runs):
+# a stay with no length said, in a message that only allows less, is dropped, not asked.
+_LESS_WORDS = ("짧게", "줄여도", "빼도", "안가도", "생략", "건너뛰")
+
+
+def _allowance(e, text: str) -> bool:
+    return e.type == "EXTEND" and not e.extra_minutes and _has(_LESS_WORDS, text)
 
 
 def _has(words: tuple[str, ...], text: str) -> bool:
@@ -123,7 +130,7 @@ def drafts_from(
         e.model_copy(update={"type": "CLOSURE"}) if _cancelled(e, text) else e
         for e in message.events
         # Tiredness only when said (or a rest / less-walking wish said it, below).
-        if not (e.type == "FATIGUE" and not _has(_TIRED_WORDS, text))
+        if not (e.type == "FATIGUE" and not _has(_TIRED_WORDS, text)) and not _allowance(e, text)
     ]
     unique = list({e.model_dump_json(): e for e in events}.values())
     # "15시까지 비" also heard as a bare "비": the bare one says nothing more (live test).
