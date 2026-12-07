@@ -20,7 +20,8 @@
       "intent_tags": [
         "culture"
       ],
-      "outdoor": true
+      "outdoor": true,
+      "walking": true
     },
     {
       "id": "harajuku",
@@ -34,7 +35,8 @@
       "intent_tags": [
         "street"
       ],
-      "outdoor": true
+      "outdoor": true,
+      "walking": true
     },
     {
       "id": "omotesando",
@@ -48,7 +50,8 @@
       "intent_tags": [
         "street"
       ],
-      "outdoor": true
+      "outdoor": true,
+      "walking": true
     },
     {
       "id": "ramen",
@@ -61,7 +64,8 @@
       "min_duration": 40,
       "intent_tags": [
         "local_food"
-      ]
+      ],
+      "walking": false
     },
     {
       "id": "shibuya_shop",
@@ -87,7 +91,8 @@
       "min_duration": 30,
       "intent_tags": [
         "cafe"
-      ]
+      ],
+      "walking": false
     },
     {
       "id": "sky",
@@ -102,7 +107,8 @@
         "view"
       ],
       "reservation_time": 1020,
-      "outdoor": null
+      "outdoor": null,
+      "walking": false
     },
     {
       "id": "izakaya",
@@ -116,7 +122,8 @@
       "intent_tags": [
         "local_food"
       ],
-      "reservation_time": 1170
+      "reservation_time": 1170,
+      "walking": false
     }
   ],
   "preferences": [

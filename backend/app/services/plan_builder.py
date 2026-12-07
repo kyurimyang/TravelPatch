@@ -124,7 +124,7 @@ def build_plan(
                 planned_end=it.end,
                 min_duration=min_duration_for(planned),
                 outdoor=place_outdoor(d.types, it.title),
-                walking=place_walking(d.types, it.category),
+                walking=place_walking(d.types, it.category, it.title),
                 open_at=hours.open_at if known else None,
                 close_at=hours.close_at if known else None,
                 reservation_time=it.reservation_time,

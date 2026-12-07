@@ -158,3 +158,14 @@ def test_a_sight_is_not_stood_in_for_by_a_cafe():
     ]
     found = build_substitutes(meiji, places, None)
     assert [s.title for s in found.substitutes] == ["미술관 카페"]  # its main kind is a gallery
+
+
+def test_walking_from_the_title_when_google_types_do_not_say():
+    # QA 2026-12-07: "지쳤어요" changed nothing on a day of shrine, street and stroll.
+    from app.schemas.enums import Category
+    from app.services.place_kind import place_walking
+
+    assert place_walking(("tourist_attraction",), Category.SIGHTSEEING, "오모테산도 산책") is True
+    assert place_walking(("tourist_attraction",), Category.SIGHTSEEING, "다케시타도리 구경") is True
+    assert place_walking(("tourist_attraction",), Category.SIGHTSEEING, "시부야 스카이") is None
+    assert place_walking(("ramen_restaurant",), Category.MEAL, "골목 라멘집") is False  # sitting

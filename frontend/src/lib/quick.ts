@@ -67,8 +67,16 @@ export function quickResponse(
       return ok({ type: 'CLOSURE', occurred_at: now, activity_id: String(value), location_id: where, by_user: false }, [
         `${titleOf(String(value))} · 문을 닫았어요`,
       ])
-    case 'tired':
-      return ok({ type: 'FATIGUE', occurred_at: now, walking_ratio: 0.5, location_id: where }, ['많이 걷는 조각을 줄여요'])
+    case 'tired': {
+      // The button says "지쳤어요 · 쉬고 싶어요": the rest wish too, so the roomy plan comes first
+      // and the day loosens even where no piece is known to be a long walk (QA 2026-12-07).
+      const rest = { wish: 'rest' as const, text: '여유 있게 · 조각 사이를 넉넉히 비워요' }
+      return {
+        ...ok({ type: 'FATIGUE', occurred_at: now, walking_ratio: 0.5, location_id: where }, ['많이 걷는 조각을 줄여요', rest.text]),
+        wishes: ['rest'],
+        wish_chips: [rest],
+      }
+    }
     case 'add':
       // Needs a place lookup first (POST /plans/add-place); Recover builds this one itself.
       throw new Error('quickResponse: "add" goes through addPlace')

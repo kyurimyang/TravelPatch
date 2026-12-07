@@ -171,6 +171,10 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
     [event, ...(nav?.moreEvents ?? [])].some((e) => e.type === 'FATIGUE') &&
     !currentInput.activities.some((a) => a.walking === true && a.id !== event.location_id)
   const iconOf = iconsById(source === 'trip' ? trip : null, currentInput.activities)
+  // What the engine could not know (engine/candidate.py _flag_unknown_*): tiredness asks about
+  // walking, rain about outdoors; anything else (a stand-in) about opening.
+  const eventTypes = [event, ...(nav?.moreEvents ?? [])].map((e) => e.type)
+  const checkReason = eventTypes.includes('FATIGUE') ? 'walking' : eventTypes.includes('WEATHER') ? 'rain' : 'open'
 
   async function restore(activityId: string): Promise<Counterfactual | null> {
     const res = await restoreActivity({ input: currentInput, strategy: candidate.strategy, activity_id: activityId })
@@ -231,7 +235,7 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
               ))}
             </ul>
           )}
-          <PieceStrip changes={result.changes} titleOf={titleOf} />
+          <PieceStrip changes={result.changes} titleOf={titleOf} reason={checkReason} />
           {tiredButNothingToEase && (
             <p className="diff-view__notice" role="status">
               많이 걷는 곳으로 확인된 조각이 없어서, 지친 것 때문에 줄인 곳은 없어요.

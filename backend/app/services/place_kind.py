@@ -134,10 +134,38 @@ def place_outdoor(types: tuple[str, ...], title: str = "") -> bool | None:
     return title_outdoor(title) if title else None
 
 
-def place_walking(types: tuple[str, ...], category: Category) -> bool | None:
-    """True for a walk-around place, False for sitting down (a meal, a cafe), else None."""
+# Words in the user's title that say the piece is spent walking (2026-12-07, like the outdoor
+# words): "지쳤어요" changed nothing on a day of shrine, street and stroll, all "unknown".
+_WALKING_KO = (
+    "산책",
+    "거리",
+    "골목",
+    "걷",
+    "도보",
+    "하이킹",
+    "트레킹",
+    "등산",
+    "둘레길",
+    "투어",
+    "시장",
+    "마을",
+    "공원",
+    "정원",
+    "해변",
+    "해수욕장",
+)
+_WALKING_EN = re.compile(r"\b(walk|stroll|street|hike|hiking|trail|tour|market|park|garden)\b")
+
+
+def place_walking(types: tuple[str, ...], category: Category, title: str = "") -> bool | None:
+    """True for a walk-around place, False for sitting down (a meal, a cafe), else what the
+    title's own words say, else None."""
     if category in (Category.MEAL, Category.CAFE):
         return False
     if any(t in WALKING_TYPES for t in types):
+        return True
+    text = unicodedata.normalize("NFC", title).casefold()
+    flat = "".join(text.split())
+    if any(w in flat for w in _WALKING_KO) or _WALKING_EN.search(text) or _DORI.search(text):
         return True
     return None
