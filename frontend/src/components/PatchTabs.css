@@ -1,33 +1,27 @@
-/* The patch book's patches as fold-out rows (2026-12-03): a closed row is one line (date, what
-   happened, how many changes); open, the changes hang under it. */
+/* The patch book: one fold-out a trip (2026-12-07). Folded, one line; open, every patch with its
+   changes under a dated heading, separated by a stitched line. */
 .patch-tabs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.patch-tabs__item {
   border: 1.5px solid var(--tp-hemp);
   border-radius: var(--radius-md);
   background: var(--tp-lace);
 }
 
-.patch-tabs__item summary {
+.patch-tabs summary {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 var(--space-3);
   cursor: pointer;
   list-style: none;
 }
 
-.patch-tabs__item summary::-webkit-details-marker {
+.patch-tabs summary::-webkit-details-marker {
   display: none;
 }
 
 /* Chevron: points right when folded, down when open. */
-.patch-tabs__item summary::after {
+.patch-tabs summary::after {
   content: '';
   flex: none;
   width: 8px;
@@ -39,8 +33,42 @@
   transition: transform 0.15s;
 }
 
-.patch-tabs__item[open] summary::after {
+.patch-tabs[open] summary::after {
   transform: rotate(45deg);
+}
+
+.patch-tabs__title {
+  font-weight: 700;
+  color: var(--tp-denim-deep);
+}
+
+.patch-tabs__count {
+  flex: none;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.patch-tabs__panel {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-3) var(--space-2);
+  border-top: 1.5px dashed var(--tp-hemp);
+}
+
+.patch-tabs__item {
+  padding: var(--space-3) 0;
+}
+
+.patch-tabs__item + .patch-tabs__item {
+  border-top: 1.5px dashed var(--tp-hemp);
+}
+
+.patch-tabs__item h3 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
 }
 
 .patch-tabs__date {
@@ -55,22 +83,9 @@
 
 .patch-tabs__hole {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-weight: 600;
   color: var(--tp-denim-deep);
-}
-
-.patch-tabs__count {
-  flex: none;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-
-.patch-tabs__panel {
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  border-top: 1.5px dashed var(--tp-hemp);
+  word-break: keep-all;
 }
 
 .patch-tabs__changes {
