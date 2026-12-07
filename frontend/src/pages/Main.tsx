@@ -31,14 +31,17 @@ export default function Main() {
   useEffect(() => clearRegistered(), [])
   const todayIndex = trip ? trip.days.findIndex((d) => d.date === now.date) : -1
   const [dayIndex, setDayIndex] = useState(Math.max(0, todayIndex))
-  // Google names of the day's places and of the places its patches replaced (2026-12-02): the
-  // trip keeps ids only (terms), so the names are asked for while the day is on screen.
+  // Google names the day cannot do without (2026-12-02: the trip keeps ids only, terms): the
+  // hotel, the stand-ins (no title of the user's for them) and the places patches replaced.
+  // Not every piece any more (2026-12-07): each name is one Place Details call, and the
+  // project's daily cap ran out in a day of QA, after which "패치 찾아보기" failed too. A
+  // piece the user named shows their own words, which is what the name mostly repeated.
   const shownDate = trip?.days[dayIndex]?.date
   const names = usePlaceNames(
     trip && shownDate
       ? [
           ...(trip.hotel?.placeId ? [trip.hotel.placeId] : []),
-          ...trip.days[dayIndex].items.flatMap((it) => (it.placeId && !it.dropped ? [it.placeId] : [])),
+          ...trip.days[dayIndex].items.flatMap((it) => (it.placeId && !it.dropped && it.substituted ? [it.placeId] : [])),
           ...trip.patches
             .filter((p) => p.date === shownDate)
             .flatMap((p) => p.changes.flatMap((c) => (c.op === 'substitute' && c.before?.placeId ? [c.before.placeId] : []))),
