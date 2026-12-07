@@ -4,7 +4,8 @@ import { HoleAlert, isLate } from '../components/HoleAlert'
 import { CATEGORY_LABEL } from '../lib/category'
 import { itemIcon } from '../lib/placeIcons'
 import { formatDate, formatTime, tripLength } from '../lib/time'
-import { deviceNow, needsCheck, nextItem } from '../lib/today'
+import { needsCheck, nextItem, tripNow } from '../lib/today'
+import { useZones } from '../lib/zones'
 import { QUILT_WIDTH, bridges, mapTitle, quiltLayout } from '../lib/quilt'
 import { usePlaceNames } from '../lib/usePlaceNames'
 import { clearRegistered, justRegistered } from '../lib/justRegistered'
@@ -23,7 +24,8 @@ function span(minutes: number): string {
 
 export default function Main() {
   const { trip } = useTrip()
-  const [now] = useState(deviceNow)
+  useZones() // the day's place names bring the trip's zone: redraw with the destination's clock
+  const now = tripNow(trip)
   // Once, right after registering (lib/justRegistered): what to do next on the trip.
   const [registered, setRegistered] = useState(justRegistered)
   useEffect(() => clearRegistered(), [])
@@ -35,6 +37,7 @@ export default function Main() {
   const names = usePlaceNames(
     trip && shownDate
       ? [
+          ...(trip.hotel?.placeId ? [trip.hotel.placeId] : []),
           ...trip.days[dayIndex].items.flatMap((it) => (it.placeId && !it.dropped ? [it.placeId] : [])),
           ...trip.patches
             .filter((p) => p.date === shownDate)
@@ -73,6 +76,11 @@ export default function Main() {
     it.substituted && !it.dropped ? ((it.placeId && names.get(it.placeId)?.name) || it.title) : it.title
   const isToday = dayIndex === todayIndex
   const next = nextItem(day, isToday, now.minutes)
+  // The hole alert carries its own "수선하기": the pinned button would be a second door to the
+  // same screen (QA 2026-12-07), so it steps aside while the alert is up.
+  const holeShown = isToday && isLate(next, now.minutes)
+  // nextItem gives the first piece not finished: it may already be under way.
+  const running = isToday && !!next && next.start! <= now.minutes
   // Up to 6 pieces of the day on the quilt; its cut and cloth change every day (lib/quilt).
   const stops = day.items.filter((it) => !it.dropped).slice(0, 6)
   const { pieces, height: mapHeight } = quiltLayout(stops.length, `${trip.id}:${day.date}`)
@@ -119,7 +127,7 @@ export default function Main() {
         </section>
       )}
 
-      {isToday && isLate(next, now.minutes) && (
+      {holeShown && (
         <HoleAlert
           dayIndex={dayIndex}
           next={next}
@@ -231,7 +239,7 @@ export default function Main() {
           <img src={itemIcon(next)} alt="" aria-hidden="true" />
           <div>
             <span>
-              {isToday ? '다음 일정' : '이날 첫 일정'} · <b>{formatTime(next.start!)}</b>
+              {running ? '지금 일정' : isToday ? '다음 일정' : '이날 첫 일정'} · <b>{formatTime(next.start!)}</b>
             </span>
             <strong>{nameOf(next)}</strong>
             {/* What the list below does not say: how long until it starts. */}
@@ -239,7 +247,9 @@ export default function Main() {
               {isToday
                 ? next.start! > now.minutes
                   ? `${span(next.start! - now.minutes)} 뒤 시작`
-                  : '지금 하고 있을 시간이에요'
+                  : next.end != null
+                    ? `${formatTime(next.end)}까지예요`
+                    : '지금 하고 있어요'
                 : CATEGORY_LABEL[next.category]}
               {next.reservationTime != null && ' · 예약'}
               {next.tier === 'must' && ' · 꼭 갈 곳'}
@@ -250,7 +260,7 @@ export default function Main() {
         <section className="main-screen__next tp-fabric" aria-label="다음 일정">
           <div>
             <strong>오늘 일정을 모두 마쳤어요</strong>
-            <span>{trip.hotel?.title ?? '숙소'}로 돌아갈 시간은 {formatTime(trip.endDeadline)}까지예요.</span>
+            <span>{(trip.hotel && names.get(trip.hotel.placeId)?.name) || trip.hotel?.title || '숙소'}로 돌아갈 시간은 {formatTime(trip.endDeadline)}까지예요.</span>
           </div>
         </section>
       )}
@@ -265,16 +275,14 @@ export default function Main() {
       {/* Pinned above the tab bar (2026-12-02): the one thing to reach mid-trip without scrolling
           past the quilt and the list. A day ahead mends a hole known in advance (stitching saves it); a day gone by is
           the record of the trip, nothing to mend. */}
-      {dayPhase !== 'past' && (
+      {dayPhase !== 'past' && !holeShown && (
         <div className="main-screen__cta tp-pinked-top">
           <Link className="tp-btn-primary tp-denim" to="/recover" state={{ dayIndex }}>
             {dayPhase === 'today' ? '일정에 구멍이 났어요' : '구멍 미리 덧대기'}
           </Link>
-          <p>
-            {dayPhase === 'today'
-              ? '구멍 난 일정은 직접 알려 주세요.'
-              : '예약 변경처럼 미리 안 구멍을 덧대 둬요. 박음질하면 일정에 반영돼요.'}
-          </p>
+          {/* One short line at most: with the tab bar the pinned block took a quarter of the
+              phone (QA 2026-12-07). The day ahead still says what pre-mending is for. */}
+          {dayPhase !== 'today' && <p>예약 변경처럼 미리 아는 구멍을 덧대 둬요.</p>}
         </div>
       )}
 

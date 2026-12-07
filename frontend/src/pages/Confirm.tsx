@@ -17,6 +17,7 @@ import { markFlowStart } from '../lib/nav'
 import { addItem, changeTime, dayLock, removeItem, unpatchDay } from '../lib/tripEdit'
 import { suggestTime } from '../lib/suggestTime'
 import { useEditTarget } from '../store/editTarget'
+import { usePlaceNames } from '../lib/usePlaceNames'
 import './Confirm.css'
 
 // What the parser could not settle, in the user's words. Shown until the item has a usable range.
@@ -47,6 +48,10 @@ type Match = { status: 'ok'; options: PlaceOption[] } | { status: 'error' } | { 
 export default function Confirm() {
   const { trip, setTrip, updateItem, updateTrip, editTrip } = useTrip()
   const { editing, status, today } = useEditTarget()
+  // The hotel by Google's name, as today's fabric calls it (QA 2026-12-07: "체코 호텔" here,
+  // "마메종 레지던스 다운타운 프라하" there). The user's words until the name arrives.
+  const hotelNames = usePlaceNames(trip?.hotel?.placeId ? [trip.hotel.placeId] : [])
+  const hotelName = (trip?.hotel && hotelNames.get(trip.hotel.placeId)?.name) || trip?.hotel?.title || null
   // Edit mode starts its own flow, so "다 고쳤어요" returns to the screen it was opened from.
   useEffect(() => {
     if (editing) markFlowStart('new')
@@ -70,6 +75,11 @@ export default function Confirm() {
   const day = trip?.days[dayIndex]
   const lockOf = (date: string) => (editing && trip ? dayLock(trip, date, today) : null)
   const lock = day ? lockOf(day.date) : null
+  // A locked day is shown as it stands now, so a stand-in goes by its new place like on today's
+  // fabric (QA 2026-12-07: the old name with the patched time read as neither plan).
+  const standInNames = usePlaceNames(
+    lock && day ? day.items.flatMap((it) => (it.substituted && !it.dropped && it.placeId ? [it.placeId] : [])) : [],
+  )
 
   // Search the places of the day on screen only: other days are searched when opened.
   // A locked day is never searched: that would change it.
@@ -191,7 +201,7 @@ export default function Confirm() {
   // Hotel and airport lines were linked at registration (tripFromDraft): name them by the user's words.
   function knownLabel(it: TripItem): string | null {
     const t = trip!
-    if (t.hotel && it.placeId === t.hotel.placeId) return `숙소 · ${t.hotel.title}`
+    if (t.hotel && it.placeId === t.hotel.placeId) return `숙소 · ${hotelName ?? t.hotel.title}`
     for (const f of [t.arrival, t.departure]) {
       if (f && it.placeId === f.airport.placeId) return `공항 · ${f.airport.title}`
     }
@@ -370,7 +380,7 @@ export default function Confirm() {
         <div className="confirm__deadline tp-fabric">
           <label htmlFor="deadline">
             <b>숙소로 돌아올 시각</b>
-            <span>{trip.hotel?.title ?? '숙소'} · 일정에 구멍이 나도 이 시각은 지켜요</span>
+            <span>{hotelName ?? '숙소'} · 일정에 구멍이 나도 이 시각은 지켜요</span>
           </label>
           <input
             id="deadline"
@@ -469,12 +479,24 @@ export default function Confirm() {
                     {CATEGORY_LABEL[it.category]}
                     {it.reservationTime != null && ' · 예약'}
                   </span>
-                  <b>{it.dropped ? <s>{it.title}</s> : it.title}</b>
+                  <b>
+                    {it.dropped ? (
+                      <s>{it.title}</s>
+                    ) : lock && it.substituted ? (
+                      ((it.placeId && standInNames.get(it.placeId)?.name) ?? '근처 다른 곳')
+                    ) : (
+                      it.title
+                    )}
+                  </b>
                 </div>
               </div>
               {lock ? (
                 <p className="confirm__hint">
-                  {it.dropped ? '패치로 뺐어요' : (knownLabel(it) ?? (it.placeId ? '장소 확인됨' : '장소 없음'))}
+                  {it.dropped
+                    ? '패치로 뺐어요'
+                    : it.substituted
+                      ? `패치로 바꿨어요 · 원래 ${it.title}`
+                      : (knownLabel(it) ?? (it.placeId ? '장소 확인됨' : '장소 없음'))}
                 </p>
               ) : (
                 <>

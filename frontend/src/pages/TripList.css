@@ -231,15 +231,22 @@
   background: rgba(194, 54, 47, 0.08);
 }
 
+/* Tucked under the pass like a tab sewn on its lower edge (QA 2026-12-07: a link floating in the
+   gap between two passes read as belonging to neither). */
 .trip-card__edit {
-  display: flex;
-  justify-content: flex-end;
+  display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding-right: var(--space-2);
+  min-height: 36px;
+  margin: calc(-1 * var(--space-1)) 0 0 var(--space-3);
+  padding: 0 var(--space-3);
+  border: 1.5px dashed var(--tp-hemp);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--tp-linen);
   font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--tp-denim-deep);
-  text-decoration: underline dashed;
+  text-decoration: none;
 }
 
 .trip-card__confirm {

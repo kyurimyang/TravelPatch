@@ -83,10 +83,10 @@ def names(
 
     def one(pid: str) -> tuple[str, PlaceName] | None:
         try:
-            name, address = places.name(pid)
+            name, address, zone = places.name(pid)
         except PlacesError:
             return None
-        return (pid, PlaceName(name=name, address=address)) if name else None
+        return (pid, PlaceName(name=name, address=address, time_zone=zone)) if name else None
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         found = [r for r in pool.map(one, ids) if r is not None]

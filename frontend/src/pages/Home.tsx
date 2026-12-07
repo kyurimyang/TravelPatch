@@ -3,7 +3,8 @@ import { Link, useLocation } from 'react-router'
 import TabBar from '../layout/TabBar'
 import TabLayout from '../layout/TabLayout'
 import { StateCard } from '../components/StateCard'
-import { deviceNow, pickTrip, tripPhase } from '../lib/today'
+import { pickTrip, tripNow, tripPhase } from '../lib/today'
+import { useZones } from '../lib/zones'
 import { useAuth } from '../store/auth'
 import { useTrip } from '../store/trip'
 import Intro from './Intro'
@@ -20,11 +21,12 @@ import Main from './Main'
 export default function Home() {
   const { ready, user } = useAuth()
   const { trip, trips, sync, selectTrip } = useTrip()
-  const today = deviceNow().date
+  useZones() // redraw when a trip's zone arrives
+  const today = tripNow(trip).date
   // "오늘" is for a trip being travelled or coming (2026-12-02): one that is over stays here only
   // when the user opened it from the trip list (`picked`); otherwise the next live trip opens.
   const picked = (useLocation().state as { picked?: boolean } | null)?.picked === true
-  const live = trips.filter((t) => tripPhase(t, today) !== 'past')
+  const live = trips.filter((t) => tripPhase(t, tripNow(t).date) !== 'past')
   const over = !!trip && tripPhase(trip, today) === 'past' && !picked
   const pick = trip && !over ? null : pickTrip(live, today)
   const pickId = pick?.id ?? null

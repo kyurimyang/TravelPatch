@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { formatTime, tripLength } from '../lib/time'
-import { deviceNow, needsCheck, nextItem, tripPhase, type TripPhase } from '../lib/today'
+import { needsCheck, nextItem, tripNow, tripPhase, type TripPhase } from '../lib/today'
+import { usePlaceNames } from '../lib/usePlaceNames'
+import { useZones, zoneProbe } from '../lib/zones'
 import { useTrip, type Trip } from '../store/trip'
 import { StateCard } from '../components/StateCard'
 import './TripList.css'
@@ -17,11 +19,18 @@ function dateRange(trip: Trip): string {
 export default function TripList() {
   const navigate = useNavigate()
   const { trips, trip: current, selectTrip, deleteTrip } = useTrip()
-  const [now] = useState(deviceNow)
+  useZones()
+  // Trips whose zone is not known yet: one place each, asked once (its zone comes with its name).
+  usePlaceNames(trips.map(zoneProbe).filter((id): id is string => !!id).slice(0, 20))
+  const nowOf = (t: Trip) => tripNow(t)
   const [confirming, setConfirming] = useState<string | null>(null)
 
-  const phases = new Map(trips.map((t) => [t.id, tripPhase(t, now.date)]))
+  const phases = new Map(trips.map((t) => [t.id, tripPhase(t, nowOf(t).date)]))
   const ongoing = trips.filter((t) => phases.get(t.id) === 'ongoing').length
+  // Trips on the same dates (QA 2026-12-07: Prague 12/7–10, Prague 12/10–11 and Shanghai 12/7–10
+  // sat side by side with nothing said). Not an error, a trip can be planned twice; just named.
+  const overlaps = (t: Trip) =>
+    trips.filter((o) => o.id !== t.id && phases.get(o.id) !== 'past' && o.startDate <= t.endDate && t.startDate <= o.endDate)
 
   function open(id: string) {
     selectTrip(id)
@@ -33,6 +42,7 @@ export default function TripList() {
   // the stub says where you are in it. One tag style, no empty box, delete as a small icon.
   function card(t: Trip) {
     const phase = phases.get(t.id)!
+    const now = nowOf(t)
     const todayIndex = t.days.findIndex((d) => d.date === now.date)
     const today = todayIndex >= 0 ? t.days[todayIndex] : null
     const next = today ? nextItem(today, true, now.minutes) : null
@@ -64,6 +74,11 @@ export default function TripList() {
               </span>
             )}
             {checks > 0 && <span className="trip-card__chip trip-card__chip--warn">확인 필요 {checks}</span>}
+            {phase !== 'past' && overlaps(t).length > 0 && (
+              <span className="trip-card__chip trip-card__chip--warn">
+                날짜가 겹쳐요 · {overlaps(t).map((o) => o.city).join(', ')}
+              </span>
+            )}
           </span>
           <span className="trip-card__stub">
             {phase === 'ongoing' && todayIndex >= 0 ? (

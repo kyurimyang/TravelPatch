@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { OP_LABEL } from '../components/DiffRow'
 import { StateCard } from '../components/StateCard'
@@ -10,7 +10,9 @@ import type { PatchChange, SavedPatch } from '../lib/patches'
 import { strategyLabel } from '../lib/strategy'
 import { formatDate } from '../lib/time'
 import { usePlaceNames } from '../lib/usePlaceNames'
-import { deviceNow } from '../lib/today'
+import { dayKept } from '../lib/kept'
+import { tripNow } from '../lib/today'
+import { formatTime } from '../lib/time'
 import { useTrip, type Trip } from '../store/trip'
 import './PatchDetail.css'
 
@@ -29,8 +31,8 @@ export default function PatchDetail() {
   const { id, patchId } = useParams()
   const navigate = useNavigate()
   const { trip: current, trips, selectTrip, unstitch } = useTrip()
-  const [now] = useState(deviceNow)
   const trip = trips.find((t) => t.id === id) ?? null
+  const now = tripNow(trip)
   const patch = trip?.patches.find((p) => p.id === patchId) ?? null
   // "실 풀기" works on the trip being looked at: open this one (from the patch book it may not be).
   useEffect(() => {
@@ -67,9 +69,8 @@ export default function PatchDetail() {
   const changes = byTime(patch.changes)
   const blocked = undoBlock(trip, patch, now.date)
   const savedAt = new Date(patch.savedAt)
-  const savedTime = Number.isNaN(savedAt.getTime())
-    ? null
-    : `${String(savedAt.getHours()).padStart(2, '0')}:${String(savedAt.getMinutes()).padStart(2, '0')}`
+  // At the destination's clock, like the day itself (QA 2026-12-07: a Seoul phone stamped 17:32).
+  const savedTime = Number.isNaN(savedAt.getTime()) ? null : formatTime(tripNow(trip, savedAt).minutes)
 
   return (
     <div className="patch-detail">
@@ -96,8 +97,10 @@ export default function PatchDetail() {
             <b>{strategyLabel(patch.strategy)}</b>
           </div>
           <div>
-            <span>지킨 계획</span>
-            <b>{Math.floor(patch.preservationRate * 100)}%</b>
+            {/* The day's share, as on today's fabric (lib/kept), not this patch's own rate: the
+                same day read 87% there and 88% here (QA 2026-12-07). */}
+            <span>그날 남은 계획</span>
+            <b>{Math.floor(dayKept(trip, patch.date) * 100)}%</b>
           </div>
         </div>
 

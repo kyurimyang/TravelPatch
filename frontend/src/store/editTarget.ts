@@ -2,7 +2,7 @@
 // *current* trip. This selects it, and says whether the screen can show it yet.
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
-import { deviceNow } from '../lib/today'
+import { tripNow } from '../lib/today'
 import { useAuth } from './auth'
 import { useTrip } from './trip'
 
@@ -18,8 +18,8 @@ export function useEditTarget(): EditTarget {
   const { id } = useParams()
   const { ready } = useAuth()
   const { trip, trips, sync, selectTrip } = useTrip()
-  const [today] = useState(() => deviceNow().date)
   const exists = trips.some((t) => t.id === id)
+  const [today] = useState(() => tripNow(trips.find((t) => t.id === id) ?? trip).date)
   const current = trip?.id === id
 
   useEffect(() => {

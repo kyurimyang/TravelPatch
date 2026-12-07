@@ -30,7 +30,7 @@ import {
   type RecoverySource,
 } from '../lib/recovery'
 import { formatTime, parseTime } from '../lib/time'
-import { deviceNow } from '../lib/today'
+import { deviceNow, tripNow } from '../lib/today'
 import { markFlowStart } from '../lib/nav'
 import { ExitLink } from '../components/ExitLink'
 import { closable, minutesLabel, ok, QUICK_ASK, quickResponse, type QuickKind } from '../lib/quick'
@@ -73,8 +73,9 @@ const WARNING_TEXT: Record<string, string> = {
 /** Default "now": the phone's clock on the day being travelled; on an arrival day, when the
  * user can leave the airport; else 30 minutes before the first item. */
 function defaultNow(plan: BuiltPlan): number {
-  const d = new Date()
-  if (plan.day.date === deviceNow().date) return d.getHours() * 60 + d.getMinutes()
+  // The destination's clock (plan.day.timezone, from Google), not the phone's (QA 2026-12-07).
+  const now = deviceNow(plan.day.timezone)
+  if (plan.day.date === now.date) return now.minutes
   if (hasStart(plan)) return plan.day.start_time
   const first = Math.min(...plan.activities.map((a) => a.planned_start))
   return Math.max(0, Math.floor((first - 30) / 5) * 5)
@@ -89,7 +90,7 @@ export default function Recover() {
   const navIn = useLocation().state as { dayIndex?: number; hole?: string; sample?: boolean } | null
   // Opened without a day (typed URL, or sent back here from a screen that lost its state):
   // the day being travelled, not always the first day of the trip.
-  const todayIndex = trip ? trip.days.findIndex((d) => d.date === deviceNow().date) : -1
+  const todayIndex = trip ? trip.days.findIndex((d) => d.date === tripNow(trip).date) : -1
   const dayIndex = navIn?.dayIndex ?? Math.max(0, todayIndex)
   const hole = navIn?.hole ?? null
 

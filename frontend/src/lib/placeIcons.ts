@@ -38,7 +38,8 @@ export const CATEGORY_ICON: Record<Category, string> = {
   shopping,
   cafe,
   transport,
-  other: sight,
+  // Its own picture, not the sightseeing camera (QA 2026-12-07: 관광 and 기타 looked the same).
+  other: square,
 }
 
 // Place kind the parser chose (backend PatchKind) -> patch picture. Record<PatchKind, ...> makes

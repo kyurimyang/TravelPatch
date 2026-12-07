@@ -39,7 +39,7 @@ export default function Stitched() {
   const result = navState?.result
   const date = navState?.plan?.day.date ?? null
   // A day patched ahead (구멍 미리 덧대기) is not "today" (QA 2026-12-04: D-16 read "오늘의 원단").
-  const dayWord = !date || date === deviceNow().date ? '오늘' : '이날'
+  const dayWord = !date || date === deviceNow(navState?.plan?.day.timezone).date ? '오늘' : '이날'
   // Only a registered trip is saved; the example trip is a demo and leaves nothing behind.
   const saves = navState?.source === 'trip' && !!navState.patchId && !!date
 

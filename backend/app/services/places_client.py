@@ -34,7 +34,7 @@ SEARCH_WITH_HOURS_FIELDS = SEARCH_FIELDS + ",places.timeZone,places.regularOpeni
 # A place's name for the screen (decision 2026-12-02): the trip keeps only place ids, so the day
 # list asks for the names when it is shown and keeps them for that visit only (Google: store the
 # id, fetch fresh details when the user looks at the place).
-NAME_FIELDS = "id,displayName,shortFormattedAddress"
+NAME_FIELDS = "id,displayName,shortFormattedAddress,timeZone"
 
 
 class PlacesError(RuntimeError):
@@ -176,12 +176,17 @@ class GooglePlacesClient:
     def details(self, place_id: str) -> PlaceDetails:
         return _details(self._call("GET", f"{BASE_URL}/places/{place_id}", DETAIL_FIELDS))
 
-    def name(self, place_id: str, language: str = "ko") -> tuple[str, str | None]:
-        """(name, short address) of a place, fresh from Google; never stored."""
+    def name(self, place_id: str, language: str = "ko") -> tuple[str, str | None, str | None]:
+        """(name, short address, IANA time zone) of a place, fresh from Google. The name and
+        address are never stored; the zone may be (decision 2026-11-10, a Day keeps its zone)."""
         data = self._call(
             "GET", f"{BASE_URL}/places/{place_id}", NAME_FIELDS, params={"languageCode": language}
         )
-        return (data.get("displayName") or {}).get("text", ""), data.get("shortFormattedAddress")
+        return (
+            (data.get("displayName") or {}).get("text", ""),
+            data.get("shortFormattedAddress"),
+            (data.get("timeZone") or {}).get("id"),
+        )
 
 
 def _candidate(p: dict[str, Any]) -> PlaceCandidate:

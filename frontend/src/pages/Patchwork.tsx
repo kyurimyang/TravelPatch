@@ -1,9 +1,18 @@
+import closedArt from '../assets/patches/hole-closed.svg'
+import lateArt from '../assets/patches/hole-late.svg'
+import rainArt from '../assets/patches/hole-rain.svg'
+import tiredArt from '../assets/patches/hole-tired.svg'
+import mendArt from '../assets/patches/patch-mend.svg'
+import parkArt from '../assets/patches/place-park.svg'
+import monumentArt from '../assets/patches/place-monument.svg'
+import souvenirArt from '../assets/patches/place-souvenir.svg'
+import { mapTitle } from '../lib/quilt'
 import { useState } from 'react'
 import { PatchTabs } from '../components/PatchTabs'
 import { CATEGORY_LABEL, categoryIcon } from '../lib/category'
 import { tripKept } from '../lib/kept'
 import { tripLength } from '../lib/time'
-import { deviceNow, tripPhase } from '../lib/today'
+import { deviceNow, tripNow, tripPhase } from '../lib/today'
 import { usePlaceNames } from '../lib/usePlaceNames'
 import { useTrip, type Category, type Trip, type TripItem } from '../store/trip'
 import { StateCard } from '../components/StateCard'
@@ -11,7 +20,19 @@ import './Patchwork.css'
 
 // Light fabrics only: the quilt frame is indigo, so a dark weave would vanish into it.
 const FABRICS = ['check', 'stripe', 'dot', 'plaid', 'butterfloral', 'hempweave', 'redfloral'] as const
+
 type Badge = { id: string; name: string; hint: string; goal: string; got: (trips: Trip[], today: string) => boolean }
+// Each badge its own patch (QA 2026-12-07: eight identical red circles told nothing apart).
+const BADGE_ART: Record<string, string> = {
+  first: mendArt,
+  survive: lateArt,
+  umbrella: rainArt,
+  swap: closedArt,
+  rest: tiredArt,
+  stay: parkArt,
+  perfect: monumentArt,
+  quilt: souvenirArt,
+}
 const allPatches = (trips: Trip[]) => trips.flatMap((t) => t.patches)
 const BADGES: Badge[] = [
   { id: 'first', goal: '처음 구멍을 기우면 받아요', name: '첫 패치', hint: '처음으로 구멍을 기웠어요', got: (ts) => allPatches(ts).length > 0 },
@@ -30,8 +51,8 @@ export default function Patchwork() {
   const { trips } = useTrip()
   const [now] = useState(deviceNow)
   const withPatches = trips.filter((t) => t.patches.length > 0)
-  const finished = withPatches.filter((t) => tripPhase(t, now.date) === 'past')
-  const weaving = withPatches.filter((t) => tripPhase(t, now.date) !== 'past')
+  const finished = withPatches.filter((t) => tripPhase(t, tripNow(t).date) === 'past')
+  const weaving = withPatches.filter((t) => tripPhase(t, tripNow(t).date) !== 'past')
   // Place book: a category counts once a piece of it was on a day that has come (not dropped).
   const collected = new Set(
     trips.flatMap((t) => t.days.filter((d) => d.date <= now.date).flatMap((d) => d.items.filter((it) => !it.dropped).map((it) => it.category))),
@@ -59,10 +80,10 @@ export default function Patchwork() {
             className={`patchwork__swatch${it.patched ? ' patchwork__swatch--patched' : ''}${it.dropped ? ' patchwork__swatch--dropped' : ''}`}
             style={{ background: `var(--tp-${FABRICS[i % FABRICS.length]})` }}
           >
-            <span>
-              {nameOf(it)}
-              {it.patched && !it.dropped && ' · 패치'}
-            </span>
+            {/* Two lines and the short title: "프라하 숙소 …" / "1435 Broad…" said nothing (QA
+                2026-12-07). "패치" is its own tag, not text eating the name. */}
+            {it.patched && !it.dropped && <em className="patchwork__swatch-tag">패치</em>}
+            <span title={nameOf(it)}>{mapTitle(nameOf(it))}</span>
           </div>
         ))}
       </div>
@@ -81,7 +102,7 @@ export default function Patchwork() {
         {quilt(t)}
         <div className="patchwork__stats">
           <div>
-            <span>지킨 계획</span>
+            <span>여행에서 지킨 계획</span>
             {/* Against the original plan, days reached so far (lib/kept.ts). */}
             <b>{Math.floor(tripKept(t, now.date) * 100)}%</b>
           </div>
@@ -122,7 +143,7 @@ export default function Patchwork() {
             const got = b.got(trips, now.date)
             return (
               <li key={b.id} className={got ? 'patchwork__badge' : 'patchwork__badge patchwork__badge--locked'} title={b.hint}>
-                <span className="patchwork__badge-mark" aria-hidden="true" />
+                <img className="patchwork__badge-mark" src={BADGE_ART[b.id]} alt="" aria-hidden="true" />
                 {/* Locked badges still say what they are and how to get them: something to
                     collect, not six "아직 없어요" (2026-11-25). */}
                 <b>{b.name}</b>

@@ -39,6 +39,9 @@ class PlaceName(BaseModel):
 
     name: str
     address: str | None = None
+    # The place's IANA zone ("Europe/Prague"): the screen reads "now" at the destination with it
+    # (QA 2026-12-07: a phone in Seoul called a Prague café 11 minutes late at 09:41 there).
+    time_zone: str | None = None
 
 
 class PlaceNamesRequest(BaseModel):

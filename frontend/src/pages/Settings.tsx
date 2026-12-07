@@ -18,7 +18,11 @@ export default function Settings() {
   const [message, setMessage] = useState<{ kind: 'error' | 'info'; text: string } | null>(null)
 
   if (auth.ready && !auth.user) return <Navigate to={loginPath('/settings')} replace />
-  const google = auth.user?.app_metadata?.providers?.includes('google') ?? false
+  const providers: string[] = auth.user?.app_metadata?.providers ?? []
+  const google = providers.includes('google')
+  // A password only for an account that signs in with one (QA 2026-12-07: a Google-only account
+  // was offered "새 비밀번호" it never had).
+  const hasPassword = providers.includes('email')
 
   async function saveNickname() {
     const error = await auth.updateProfile({ nickname: nickname.trim() })
@@ -44,7 +48,12 @@ export default function Settings() {
         <p className="settings__email">{auth.user?.email}</p>
         <label className="settings__row">
           <span>닉네임</span>
-          <input maxLength={20} value={nickname} onChange={(e) => setNickname(e.target.value)} />
+          <input
+            maxLength={20}
+            value={nickname}
+            placeholder="부를 이름"
+            onChange={(e) => setNickname(e.target.value)}
+          />
           <button type="button" disabled={!nickname.trim() || nickname.trim() === auth.nickname} onClick={saveNickname}>
             수정
           </button>
@@ -57,6 +66,7 @@ export default function Settings() {
           <span>Google</span>
           <b className={google ? 'settings__on' : 'settings__off'}>{google ? '연결됨' : '연결 안 됨'}</b>
         </div>
+        {hasPassword && (
         <label className="settings__row">
           <span>새 비밀번호</span>
           <input
@@ -69,6 +79,7 @@ export default function Settings() {
             바꾸기
           </button>
         </label>
+        )}
       </section>
 
       {message && (

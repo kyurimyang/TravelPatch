@@ -6,7 +6,8 @@ import { josaFor } from '../lib/josa'
 import { dayKept } from '../lib/kept'
 import { undoPatch, type SavedPatch } from '../lib/patches'
 import { itemIcon } from '../lib/placeIcons'
-import { mapsUrl, placeLabel } from '../lib/placeLink'
+import { mapsUrl, placeLabel, sameName } from '../lib/placeLink'
+import { mapTitle } from '../lib/quilt'
 import type { Tier } from '../lib/tier'
 import { formatTime } from '../lib/time'
 import type { Trip, TripDay, TripItem } from '../store/trip'
@@ -65,7 +66,9 @@ export function DayPieces({ trip, day, isToday, nextId, names }: Props) {
     // "성 니콜라스 교회" under it read as the old plan); the piece it replaced stays as a note.
     const standIn = !!it.substituted && !it.dropped && !swappedHere
     const title = standIn ? (google ?? '근처 다른 곳') : it.title
-    const place = it.dropped ? null : swappedHere || standIn ? null : (google ?? placeLabel(it))
+    const placeName = it.dropped ? null : swappedHere || standIn ? null : (google ?? placeLabel(it))
+    // Only when it adds something to the title above it.
+    const place = placeName && !sameName(it.title, placeName) ? placeName : null
     const newName = swappedHere ? (google ?? '근처 다른 곳') : null
     const moved = c && c.before && c.after && c.before.start !== c.after.start ? c.before.start : null
     const map = it.dropped
@@ -89,7 +92,9 @@ export function DayPieces({ trip, day, isToday, nextId, names }: Props) {
         </span>
         <img src={itemIcon(it)} alt="" aria-hidden="true" />
         <span className="day-pieces__text">
-          <b>{it.dropped ? <s>{it.title}</s> : title}</b>
+          {/* The bracketed alias ("(Old Town Square)") made titles three or four lines long; the
+              whole title stays on hover and for screen readers. */}
+          <b title={title}>{it.dropped ? <s>{mapTitle(it.title)}</s> : mapTitle(title)}</b>
           <span className="day-pieces__meta">
             {place && <span className="day-pieces__place">{place}</span>}
             {standIn && <span className="day-pieces__place day-pieces__place--was">{it.title} 대신</span>}

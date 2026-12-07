@@ -1,11 +1,40 @@
-// "Today" and "now" come from the device: a traveller's phone is on local time at the destination.
+// "Today" and "now" at the destination (decision 2026-12-07): the trip's own time zone, read from
+// Google with the day's place names (lib/zones). Before, the phone's clock: a phone still in
+// Seoul called a Prague café 11 minutes late at 09:41 Prague time, and stamped "17:32에 박음질".
+// The phone's clock is the fallback while the zone is not known yet.
 // No GPS (decision 2026-11-17): where the user is comes from the user, never from here.
 import type { Trip, TripDay, TripItem } from '../store/trip'
+import { tripZone } from './zones'
 
-export function deviceNow(): { date: string; minutes: number } {
-  const d = new Date()
+export type Now = { date: string; minutes: number }
+
+/** Date and minutes now in `zone` (an IANA name), or on the phone's clock without one. */
+export function deviceNow(zone?: string | null, at: Date = new Date()): Now {
+  if (zone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts(at)
+      const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '00'
+      return { date: `${get('year')}-${get('month')}-${get('day')}`, minutes: Number(get('hour')) * 60 + Number(get('minute')) }
+    } catch {
+      // an unknown zone name: the phone's clock below
+    }
+  }
+  const d = at
   const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   return { date, minutes: d.getHours() * 60 + d.getMinutes() }
+}
+
+/** "Now" at the trip's destination (the phone's clock until its zone is known). */
+export function tripNow(trip: Pick<Trip, 'hotel' | 'days'> | null | undefined, at: Date = new Date()): Now {
+  return deviceNow(trip ? tripZone(trip) : null, at)
 }
 
 /** First item not finished yet on the day being travelled; on any other day, the first item. */

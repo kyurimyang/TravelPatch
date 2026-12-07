@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TripDay } from '../store/trip'
-import { needsCheck, pickTrip } from './today'
+import { deviceNow, needsCheck, pickTrip } from './today'
 
 const t = (id: string, startDate: string, endDate: string) => ({ id, startDate, endDate })
 
@@ -23,5 +23,22 @@ describe('pickTrip', () => {
   it('else the one that ended last, and nothing for no trips', () => {
     expect(pickTrip([t('a', '2026-01-01', '2026-01-03'), t('b', '2026-05-01', '2026-05-03')], '2026-11-24')?.id).toBe('b')
     expect(pickTrip([], '2026-11-24')).toBeNull()
+  })
+})
+
+describe('deviceNow at the destination', () => {
+  it('reads the clock in the trip zone, not the phone', () => {
+    // 2026-12-07 08:41 UTC = 17:41 in Seoul = 09:41 in Prague (QA 2026-12-07).
+    const at = new Date('2026-12-07T08:41:00Z')
+    expect(deviceNow('Europe/Prague', at)).toEqual({ date: '2026-12-07', minutes: 9 * 60 + 41 })
+    expect(deviceNow('Asia/Seoul', at)).toEqual({ date: '2026-12-07', minutes: 17 * 60 + 41 })
+    // The date turns at the destination's midnight.
+    expect(deviceNow('America/New_York', at).date).toBe('2026-12-07')
+    expect(deviceNow('America/New_York', new Date('2026-12-07T03:00:00Z')).date).toBe('2026-12-06')
+  })
+
+  it('falls back to the phone for an unknown zone', () => {
+    const at = new Date('2026-12-07T08:41:00Z')
+    expect(deviceNow('Not/AZone', at)).toEqual(deviceNow(null, at))
   })
 })
