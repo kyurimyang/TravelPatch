@@ -75,9 +75,14 @@ export default function TripList() {
             )}
             {checks > 0 && <span className="trip-card__chip trip-card__chip--warn">확인 필요 {checks}</span>}
             {phase !== 'past' && overlaps(t).length > 0 && (
-              <span className="trip-card__chip trip-card__chip--warn">
-                날짜가 겹쳐요 · {overlaps(t)[0].city}
-                {overlaps(t).length > 1 && ` 외 ${overlaps(t).length - 1}개`}
+              // One short line: chips are one fixed-height row (styles/chips.css); the trips it
+              // overlaps are right there in the list, and named for screen readers and on hover.
+              <span
+                className="trip-card__chip trip-card__chip--warn"
+                title={overlaps(t).map((o) => o.city).join(', ')}
+                aria-label={`날짜가 겹치는 여행: ${overlaps(t).map((o) => o.city).join(', ')}`}
+              >
+                다른 여행과 날짜 겹침
               </span>
             )}
           </span>
