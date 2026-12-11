@@ -6,7 +6,7 @@ import { itemIcon } from '../lib/placeIcons'
 import { formatDate, formatTime, tripLength } from '../lib/time'
 import { needsCheck, nextItem, tripNow } from '../lib/today'
 import { useZones } from '../lib/zones'
-import { QUILT_WIDTH, bridges, mapTitle, quiltLayout } from '../lib/quilt'
+import { MAX_STOPS, QUILT_WIDTH, bridges, mapTitle, quiltLayout } from '../lib/quilt'
 import { usePlaceNames } from '../lib/usePlaceNames'
 import { clearRegistered, justRegistered } from '../lib/justRegistered'
 import { useTrip } from '../store/trip'
@@ -87,8 +87,10 @@ export default function Main() {
   const holeShown = isToday && isLate(next, now.minutes)
   // nextItem gives the first piece not finished: it may already be under way.
   const running = isToday && !!next && next.start! <= now.minutes
-  // Up to 6 pieces of the day on the quilt; its cut and cloth change every day (lib/quilt).
-  const stops = day.items.filter((it) => !it.dropped).slice(0, 6)
+  // Up to MAX_STOPS pieces of the day on the quilt; its cut and cloth change every day (lib/quilt).
+  const dayStops = day.items.filter((it) => !it.dropped)
+  const stops = dayStops.slice(0, MAX_STOPS)
+  const offMap = dayStops.length - stops.length
   const { pieces, height: mapHeight } = quiltLayout(stops.length, `${trip.id}:${day.date}`)
   const dayNeeds = needsCheck({ days: [day] }, now.date)
   // The day already ends after the back-at-hotel time (2026-12-02): say it here, before any hole,
@@ -277,6 +279,7 @@ export default function Main() {
         onClick={() => setListOpen((o) => !o)}
       >
         {listOpen ? '목록 접기' : trip.patches.some((p) => p.date === day.date) ? '목록·패치 기록 보기' : '목록으로 보기'}
+        {!listOpen && offMap > 0 && ` · ${offMap}곳 더`}
         <span aria-hidden="true">{listOpen ? '▴' : '▾'}</span>
       </button>
 

@@ -8,10 +8,10 @@ describe('quilt', () => {
     const looks = new Set(days.map((q) => q.map((p) => p.fabric).join() + q.map((p) => Math.round(p.box.width)).join()))
     expect(looks.size).toBe(4)
   })
-  it('carries every stop once (at most 6), never the same cloth twice', () => {
-    for (const n of [1, 2, 3, 4, 5, 6, 9]) {
+  it('carries every stop once (at most 8), never the same cloth twice', () => {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
       const q = quilt(n, `k${n}`)
-      const stops = Math.min(6, n)
+      const stops = Math.min(8, n)
       expect(q.map((p) => p.stop).filter((s) => s !== null).sort()).toEqual([...Array(stops).keys()])
       expect(q).toHaveLength(stops <= 2 ? stops + 2 : stops) // a small day gets plain scraps
       expect(new Set(q.map((p) => p.fabric)).size).toBe(q.length)
@@ -56,7 +56,7 @@ describe('bridges', () => {
 
 describe('quiltLayout', () => {
   it('never cuts a piece too small for its label, growing the map instead', () => {
-    for (const n of [1, 2, 3, 4, 5, 6]) {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
       for (const k of ['p', 'q', 'r', 's', 't']) {
         const { pieces, height } = quiltLayout(n, `${k}${n}`)
         for (const p of pieces) {

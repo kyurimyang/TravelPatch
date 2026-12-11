@@ -62,6 +62,8 @@ const SEAM_PX = 5 // left around each piece, where the denim ground shows like a
 export const QUILT_WIDTH = 340 // about the map's width on a phone
 const BASE_HEIGHT = 240
 const MAX_HEIGHT = 640
+/** Stops on the quilt. 8 since the list folded away (2026-12-11): a 7th stop must not vanish. */
+export const MAX_STOPS = 8
 
 /** Guillotine cut of a W x H box into n pieces no smaller than MIN_W x MIN_H, or null. */
 function cut(n: number, rand: () => number, W: number, H: number): Rect[] | null {
@@ -103,7 +105,7 @@ export type QuiltLayout = { pieces: Piece[]; height: number }
  *  the map needs so every piece holds its label. A day with one or two stops gets two plain
  *  scraps more, so it still reads as a quilt; the stops take the biggest pieces. */
 export function quiltLayout(n: number, key: string, width = QUILT_WIDTH): QuiltLayout {
-  const stops = Math.max(0, Math.min(6, n))
+  const stops = Math.max(0, Math.min(MAX_STOPS, n))
   const count = Math.max(1, stops <= 2 ? stops + 2 : stops)
   for (let H = BASE_HEIGHT; ; H += 24) {
     const rand = seeded(key) // same key, same quilt, whatever height it ends up
