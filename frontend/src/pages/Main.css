@@ -112,12 +112,12 @@
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 
-/* The running stitch, on its own layer above the cloth (an outline went under it). */
+/* The running stitch only on the next piece (below): stitched everywhere, nothing stood out
+   (2026-12-11). */
 .main-screen__swatch::after {
   content: '';
   position: absolute;
   inset: 5px;
-  border: 1.5px dashed rgba(253, 250, 243, 0.85);
   border-radius: 2px;
   pointer-events: none;
 }
@@ -125,6 +125,8 @@
 .main-screen__swatch > i {
   position: absolute;
   inset: -40%;
+  /* Softer cloth so the labels on it read first. */
+  filter: saturate(0.8) contrast(0.85) brightness(1.04);
 }
 
 /* A plain scrap: quieter, so the eye goes to the pieces with a plan. */
@@ -157,12 +159,6 @@
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-.main-screen__label-top img {
-  flex: none;
-  width: 30px;
-  height: 30px;
 }
 
 .main-screen__label b,
@@ -287,6 +283,23 @@
 }
 
 
+
+.main-screen__list-toggle {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1.5px solid var(--tp-edge-ui);
+  border-radius: 999px;
+  background: var(--tp-linen);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
 
 .main-screen__guide {
   align-self: center;

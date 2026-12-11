@@ -61,7 +61,7 @@ describe('quiltLayout', () => {
         const { pieces, height } = quiltLayout(n, `${k}${n}`)
         for (const p of pieces) {
           expect((p.box.width / 100) * QUILT_WIDTH).toBeGreaterThanOrEqual(117.9)
-          expect((p.box.height / 100) * height).toBeGreaterThanOrEqual(97.9)
+          expect((p.box.height / 100) * height).toBeGreaterThanOrEqual(81.9)
         }
       }
     }

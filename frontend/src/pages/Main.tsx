@@ -31,6 +31,9 @@ export default function Main() {
   useEffect(() => clearRegistered(), [])
   const todayIndex = trip ? trip.days.findIndex((d) => d.date === now.date) : -1
   const [dayIndex, setDayIndex] = useState(Math.max(0, todayIndex))
+  // The quilt already shows the day; the list (and its patch history) folds out on demand, so
+  // the day is not shown twice (2026-12-11).
+  const [listOpen, setListOpen] = useState(false)
   // Google names the day cannot do without (2026-12-02: the trip keeps ids only, terms): the
   // hotel, the stand-ins (no title of the user's for them) and the places patches replaced.
   // Not every piece any more (2026-12-07): each name is one Place Details call, and the
@@ -207,7 +210,6 @@ export default function Main() {
               {cloth}
               <span className="main-screen__label">
                 <span className="main-screen__label-top">
-                  <img src={itemIcon(it)} alt="" aria-hidden="true" />
                   {it.start != null && (
                     <b data-next={it.id === next?.id ? 'true' : undefined}>
                       {formatTime(it.start)}
@@ -268,7 +270,19 @@ export default function Main() {
         </section>
       )}
 
-      <DayPieces key={day.date} trip={trip} day={day} isToday={isToday} nextId={next?.id ?? null} names={names} />
+      <button
+        type="button"
+        className="main-screen__list-toggle"
+        aria-expanded={listOpen}
+        onClick={() => setListOpen((o) => !o)}
+      >
+        {listOpen ? '목록 접기' : trip.patches.some((p) => p.date === day.date) ? '목록·패치 기록 보기' : '목록으로 보기'}
+        <span aria-hidden="true">{listOpen ? '▴' : '▾'}</span>
+      </button>
+
+      {listOpen && (
+        <DayPieces key={day.date} trip={trip} day={day} isToday={isToday} nextId={next?.id ?? null} names={names} />
+      )}
 
       {/* Before the pinned button, so it is never under it. */}
       <Link className="main-screen__guide" to="/guide">

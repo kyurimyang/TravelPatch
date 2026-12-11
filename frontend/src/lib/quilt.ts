@@ -53,11 +53,11 @@ export function seeded(key: string): () => number {
 
 type Rect = { x: number; y: number; w: number; h: number }
 
-// Sizes in CSS pixels. A piece must hold its label: the icon and time on one line, two lines of
+// Sizes in CSS pixels. A piece must hold its label: the time on one line, two lines of
 // name under it (labels were cut off in narrow or low pieces, 2026-11-24). When the cut can't
 // keep every piece that big, the quilt grows taller instead.
 const MIN_W = 128
-const MIN_H = 108
+const MIN_H = 92 // 108 while the label also had a 30px icon (dropped 2026-12-11)
 const SEAM_PX = 5 // left around each piece, where the denim ground shows like a seam
 export const QUILT_WIDTH = 340 // about the map's width on a phone
 const BASE_HEIGHT = 240
