@@ -49,21 +49,27 @@
   --row-edge: var(--op-add-edge);
 }
 
-/* A changed piece: the whole card tinted in the op colour, no edge (2026-12-12). A dashed edge
-   with dashed chips inside was three stitches on one card; a band down a rounded left edge bent
-   at the corners. The tint reads as a patch of other cloth laid on the day. */
+/* A changed piece is a patch sewn onto the day (2026-12-12): a scrap of linen with one running
+   stitch just inside its edge in the op colour, lifted a little off the page. Not an edge
+   border (with dashed chips that was three stitches), a left band (bent at the round corners)
+   or a flat tint (read as a highlighter, not cloth). Chips and tags inside are plain. */
 .diff-row:not([data-op='keep']) {
   margin: var(--space-2) 0;
-  padding: var(--space-3);
+  padding: var(--space-4);
   border: 0;
-  border-radius: var(--radius-md);
-  background: var(--row-bg);
+  border-radius: var(--radius-sm);
+  background-color: var(--tp-lace);
+  background-image: var(--tp-tex-linen);
+  outline: 1.5px dashed var(--row-edge);
+  outline-offset: -6px;
+  box-shadow:
+    0 1px 0 rgba(36, 49, 77, 0.12),
+    0 4px 8px -5px rgba(36, 49, 77, 0.35);
 }
 
-/* On the tinted card the chip and the tag sit on light cloth, so they stay readable. */
 .diff-row:not([data-op='keep']) .diff-row__chip,
 .diff-row:not([data-op='keep']) .diff-row__tag {
-  background: var(--tp-lace);
+  background: var(--row-bg);
 }
 
 .diff-row[data-op='keep'] {

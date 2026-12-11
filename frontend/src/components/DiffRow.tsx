@@ -69,7 +69,7 @@ interface Props {
 }
 
 // A piece of the day as a row of the timetable: time | patch | name + what changes | op label.
-// Changed pieces are tinted in the op colour; kept pieces stay flat.
+// Changed pieces are patches sewn on (linen, a running stitch in the op colour); kept pieces stay flat.
 export function DiffRow({ title, change, icon, substituteTitle, tag, detail, reordered, label }: Props) {
   const slot = change.after ?? change.before
   return (
