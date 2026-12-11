@@ -4,6 +4,7 @@
 //
 // What is kept follows the Google terms decision: the user's own titles and Google place_ids only.
 // No coordinates, no Google names or opening hours: the server fetches those per request.
+import { cleanTrip } from '../lib/cleanTitle'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { components } from '../api/schema'
 import type { TravelMode } from '../api/types'
@@ -165,7 +166,7 @@ const TripContext = createContext<TripStore | null>(null)
 
 // Fields added after a trip may have been saved get their old behaviour.
 const upgrade = (t: Partial<Trip>): Trip =>
-  ({ travelMode: 'transit', patches: [], arrival: null, departure: null, id: crypto.randomUUID(), ...t }) as Trip
+  cleanTrip({ travelMode: 'transit', patches: [], arrival: null, departure: null, id: crypto.randomUUID(), ...t } as Trip)
 
 // Storage can be missing or throw (private window, blocked site data): the app then keeps trips
 // in memory only and still works for this visit.
@@ -199,7 +200,9 @@ function save(saved: Saved): void {
 function loadAccount(): AccountCache | null {
   try {
     const raw = localStorage.getItem(ACCOUNT_KEY)
-    return raw ? (JSON.parse(raw) as AccountCache) : null
+    if (!raw) return null
+    const cache = JSON.parse(raw) as AccountCache
+    return { ...cache, entries: cache.entries.map((e) => ({ ...e, trip: cleanTrip(e.trip) })) }
   } catch {
     return null
   }

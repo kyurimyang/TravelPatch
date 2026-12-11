@@ -1,3 +1,4 @@
+import { cleanTitle } from './cleanTitle'
 import type { DraftItinerary } from '../api/types'
 import { DEFAULT_END_DEADLINE, type Trip, type TripItem } from '../store/trip'
 import { defaultTier } from './category'
@@ -78,7 +79,7 @@ export function tripFromDraft(draft: DraftItinerary, meta: TripMeta): Trip {
       issues: day.issues ?? [],
       items: day.items.map((it, ii) => ({
         id: `d${di}-${ii}`,
-        title: it.title,
+        title: cleanTitle(it.title),
         category: it.category,
         start: it.start ?? null,
         end: it.end ?? null,

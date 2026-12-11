@@ -17,7 +17,6 @@
 .tp-pinked-bottom::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:9px;pointer-events:none;
   background:linear-gradient(135deg,var(--tp-linen) 33%,#0000 33.5%) 0 0/18px 18px repeat-x,linear-gradient(225deg,var(--tp-linen) 33%,#0000 33.5%) 0 0/18px 18px repeat-x;
   filter:drop-shadow(0 2px 1.5px rgba(36,49,77,.28))}
-.tp-pinked-top{position:relative;z-index:2}
-.tp-pinked-top::before{content:"";position:absolute;left:0;right:0;top:-9px;height:9px;pointer-events:none;
-  background:linear-gradient(45deg,var(--tp-linen) 33%,#0000 33.5%) 0 100%/18px 18px repeat-x,linear-gradient(-45deg,var(--tp-linen) 33%,#0000 33.5%) 0 100%/18px 18px repeat-x;
-  filter:drop-shadow(0 -2px 1.5px rgba(36,49,77,.22))}
+/* Bottom bars: a plain hairline. Pinked edges top and bottom made three zig-zags on one screen;
+   only the header keeps its pinked cut (2026-12-11). */
+.tp-pinked-top{position:relative;z-index:2;border-top:1px solid rgba(36,49,77,.16)!important}

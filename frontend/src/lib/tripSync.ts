@@ -4,6 +4,7 @@
 // Every save sends the revision this device last saw. If another device saved since, the save is
 // refused (PT409) instead of silently overwriting it. Failures come back as values, not throws, so
 // the caller handles each reason (the switch is checked by TypeScript).
+import { cleanTrip } from './cleanTitle'
 import type { Trip } from '../store/trip'
 
 /** A trip as saved in the account, with the revision this device last saw. */
@@ -64,7 +65,7 @@ export async function loadTrips(client: RpcClient): Promise<LoadResult> {
     const { data, error } = await client.rpc('load_trips')
     if (error) return { ok: false, reason: failureOf(error) }
     const rows = (data ?? []) as (Trip & { revision: number })[]
-    return { ok: true, trips: rows.map(({ revision, ...trip }) => ({ trip, revision })) }
+    return { ok: true, trips: rows.map(({ revision, ...trip }) => ({ trip: cleanTrip(trip), revision })) }
   } catch {
     return { ok: false, reason: 'offline' }
   }

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { HoleAlert, isLate } from '../components/HoleAlert'
 import { CATEGORY_LABEL } from '../lib/category'
 import { itemIcon } from '../lib/placeIcons'
-import { formatDate, formatTime, tripLength } from '../lib/time'
+import { formatTime } from '../lib/time'
 import { needsCheck, nextItem, tripNow } from '../lib/today'
 import { useZones } from '../lib/zones'
 import { MAX_STOPS, QUILT_WIDTH, bridges, mapTitle, quiltLayout } from '../lib/quilt'
@@ -13,6 +13,13 @@ import { useTrip } from '../store/trip'
 import { DayPieces } from '../components/DayPieces'
 import { StateCard } from '../components/StateCard'
 import './Main.css'
+
+const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
+// "2026-12-22" -> "12/22(화)"
+function shortDate(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`)
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WEEKDAY[d.getUTCDay()]})`
+}
 
 
 /** "40분" / "1시간 20분" */
@@ -102,27 +109,21 @@ export default function Main() {
       : -1
   const pastDeadline = lateEnd > trip.endDeadline
   const dayPhase = isToday ? 'today' : now.date < day.date ? 'upcoming' : 'past'
-  const status = (i: number) =>
-    i === todayIndex ? '오늘' : now.date < trip.days[i].date ? '다가오는 날' : '지난 날'
 
   return (
     <div className="main-screen">
+      {/* One line (2026-12-11): the trip chip, the date line and "DAY n의 원단" said the same
+          thing three times. */}
       <div className="main-screen__head">
-        <div className="main-screen__trip-row">
-          <span className="main-screen__trip">
-            {trip.city} {tripLength(trip.startDate, trip.endDate)}
-          </span>
-          {/* A trip that is over is a record: nothing left to change (lib/tripEdit). */}
-          {trip.endDate >= now.date && (
-            <Link className="main-screen__edit" to={`/trips/${trip.id}/edit`} state={{ dayIndex }}>
-              여행 고치기
-            </Link>
-          )}
-        </div>
-        <div className="main-screen__date">
-          {formatDate(day.date)} · DAY {dayIndex + 1} / {trip.days.length}
-        </div>
-        <h1>{isToday ? '오늘의 원단' : `DAY ${dayIndex + 1}의 원단`}</h1>
+        <h1>
+          {trip.city} · DAY {dayIndex + 1} · <span>{shortDate(day.date)}</span>
+        </h1>
+        {/* A trip that is over is a record: nothing left to change (lib/tripEdit). */}
+        {trip.endDate >= now.date && (
+          <Link className="main-screen__edit" to={`/trips/${trip.id}/edit`} state={{ dayIndex }}>
+            여행 고치기
+          </Link>
+        )}
       </div>
 
       {registered && (
@@ -169,12 +170,12 @@ export default function Main() {
           <button
             key={d.date}
             type="button"
-            className="tp-tagstitch"
             aria-current={i === dayIndex ? 'true' : undefined}
             onClick={() => setDayIndex(i)}
           >
             DAY {i + 1}
-            <span>{status(i)}</span>
+            {/* Only today is worth a word: "다가오는 날" on every tab said nothing. */}
+            {i === todayIndex && <span>오늘</span>}
           </button>
         ))}
       </nav>
