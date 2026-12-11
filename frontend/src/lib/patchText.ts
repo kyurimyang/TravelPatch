@@ -39,3 +39,24 @@ export function patchNote(r: Pick<RecoveryResult, 'changes' | 'preservation_rate
   if (label) out.push(label.replace('늦춤', '늦게').replace('당김', '일찍'))
   return out
 }
+
+export type PatchStat = { value: string; label: string }
+
+/** The same facts as patchNote, as big numbers with a word under each, for the summary on the
+ *  patch screen (2026-12-11: the "× ... ×" line wrapped into two lines and read slowly). */
+export function patchStats(r: Pick<RecoveryResult, 'changes' | 'preservation_rate'>, dayRate?: number | null): PatchStat[] {
+  const c = counts(r)
+  const rate = Math.floor((dayRate ?? r.preservation_rate) * 100)
+  const moved = r.changes.some((ch) => ch.op !== 'keep')
+  const out: PatchStat[] = [rate >= 100 && moved ? { value: '0곳', label: '빼거나 줄인 곳' } : { value: `${rate}%`, label: '원래 계획 그대로' }]
+  if (c.drop > 0) out.push({ value: `${c.drop}곳`, label: '빼요' })
+  if (c.sub > 0) out.push({ value: `${c.sub}곳`, label: '근처 다른 곳으로' })
+  if (c.add > 0) out.push({ value: `${c.add}곳`, label: '새로 넣어요' })
+  if (c.shrink > 0) out.push({ value: `${c.shrink}곳`, label: '짧게' })
+  const shift = timeShift(r)
+  const label = shiftLabel(shift)
+  if (shift && label) {
+    out.push({ value: label.replace(/^평균 /, '').replace(/ (늦춤|당김)$/, ''), label: shift.avgMinutes > 0 ? '평균 늦게' : '평균 일찍' })
+  }
+  return out
+}

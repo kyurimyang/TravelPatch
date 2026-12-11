@@ -1,30 +1,32 @@
-/* A cloth label sewn on with a running stitch: the patch in a handwritten line. */
+/* A row of numbers, each in its own cell (like the patch book's 지킨 계획 / 덧댄 패치). */
 .summary-bar {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  gap: var(--space-2);
   margin: 0;
-  padding: var(--space-3) var(--space-4);
+}
+
+.summary-bar > div {
+  display: flex;
+  flex-direction: column-reverse; /* number on top, word under it; dt stays first for readers */
+  gap: var(--space-hair);
+  padding: var(--space-3);
+  border: 1.5px solid var(--tp-edge-ui);
   border-radius: var(--radius-sm);
-  background: var(--tp-lace);
-  outline: 1.5px dashed var(--tp-copper);
-  outline-offset: -5px;
-  box-shadow: 0 1px 0 rgba(36, 49, 77, 0.15);
-  font-size: var(--text-base);
-  font-weight: 600;
-  line-height: 1.4;
+  background: var(--tp-linen);
+}
+
+.summary-bar dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 800;
+  line-height: 1.2;
   color: var(--tp-indigo);
 }
 
-.summary-bar b {
-  font-weight: 700;
-}
-
-/* Between parts: a little cross stitch instead of a separator line. */
-.summary-bar span::before {
-  content: '×';
-  margin-right: var(--space-2);
-  color: var(--tp-copper);
+.summary-bar dt {
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  color: var(--color-text-muted);
 }

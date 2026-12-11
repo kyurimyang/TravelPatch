@@ -224,9 +224,9 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
   return (
     <div className="diff-view">
       <div className="diff-view__body">
-        <section className="diff-view__hole tp-fabric" aria-label="구멍 요약">
+        <section className="diff-view__hole" aria-label="구멍 요약">
           <img className="diff-view__hole-art" src={holeArt(event.type)} alt="" aria-hidden="true" />
-          <span className="diff-view__hole-tag tp-tagstitch">풀린 실</span>
+          <span className="diff-view__hole-tag">풀린 실</span>
           <h1>{chips[0] ?? HOLE_TITLE[event.type] ?? '일정에 구멍이 났어요'}</h1>
           {chips.length > 1 && (
             <ul>
@@ -274,10 +274,9 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
         )}
 
         <section className="diff-view__preview" aria-label="선택한 패치 미리보기">
-          <div className="diff-view__preview-head">
-            <span>원래 일정과 달라지는 곳</span>
-            <span className="tp-tagstitch">아직 미리보기</span>
-          </div>
+          {/* The whole day, kept pieces too, so the flow reads. The note above the button already
+              says nothing is changed yet: no "아직 미리보기" tag as well (2026-12-11). */}
+          <h2 className="diff-view__preview-head">패치하면 이렇게 돼요</h2>
           {busy && <StitchLoader size="inline" steps={['고정하고 다시 맞추는 중이에요']} />}
           {(notice || isAdopted) && (
             <p className="diff-view__notice" role="status">

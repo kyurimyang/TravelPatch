@@ -22,7 +22,7 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 2px dashed var(--tp-thread-loose);
+  border: 1.5px solid var(--tp-thread-loose);
   border-radius: var(--radius-md);
   background: var(--tp-linen);
 }
@@ -150,34 +150,18 @@
   color: var(--tp-indigo);
 }
 
+/* The day under the patch: no box of its own around the rows (it made a third dashed edge). */
 .diff-view__preview {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3);
-  border: 2px dashed var(--tp-denim-deep);
-  border-radius: var(--radius-md);
-  background: var(--tp-linen);
 }
 
 .diff-view__preview-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-hair) var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-
-.diff-view__preview-head .tp-tagstitch {
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--tp-denim-deep);
-  color: #ffffff;
-  font-family: var(--font-label);
+  margin: 0 0 var(--space-1);
   font-size: var(--text-md);
-  white-space: nowrap;
+  font-weight: 700;
+  color: var(--color-text);
 }
 
 .diff-view__note {

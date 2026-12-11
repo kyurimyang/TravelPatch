@@ -69,7 +69,7 @@ interface Props {
 }
 
 // A piece of the day as a row of the timetable: time | patch | name + what changes | op label.
-// Changed pieces are stitched on (dashed edge in the op colour); kept pieces stay flat.
+// Changed pieces get a band in the op colour on their left edge; kept pieces stay flat.
 export function DiffRow({ title, change, icon, substituteTitle, tag, detail, reordered, label }: Props) {
   const slot = change.after ?? change.before
   return (
@@ -80,15 +80,13 @@ export function DiffRow({ title, change, icon, substituteTitle, tag, detail, reo
         <div className="diff-row__head">
           <b className="diff-row__title">
             {title}
-            {change.needs_check && change.op === 'keep' && (
-              <span className="diff-row__check-mark" title="현장 확인 필요">
-                <span className="sr-only">현장 확인 필요</span>
-              </span>
-            )}
           </b>
           <span className="diff-row__chip">{label ?? OP_LABEL[change.op]}</span>
         </div>
         <ChangeLine change={change} substituteTitle={substituteTitle} />
+        {/* A kept piece to check on site (rain: outdoors unknown). A small word, not a dot: the
+            dot alone said nothing (2026-12-11). */}
+        {change.needs_check && change.op === 'keep' && <span className="diff-row__check-tag">확인 필요</span>}
         {tag && change.op !== 'keep' && <span className="diff-row__tag">{tag}</span>}
         {reordered && <span className="diff-row__reordered">순서 바뀜</span>}
         {/* A changed piece says it in words; on a kept piece the line repeated on every row and

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RecoveryResult } from '../api/types'
-import { patchNote, tabLine } from './patchText'
+import { patchNote, patchStats, tabLine } from './patchText'
 
 const ch = (op: string, b: [number, number] | null, a: [number, number] | null) => ({
   activity_id: `${op}${b?.[0] ?? a?.[0]}`,
@@ -34,5 +34,15 @@ describe('patch text', () => {
   })
   it('never mentions violations', () => {
     expect([tabLine(delayed), ...patchNote(delayed)].join(' ')).not.toMatch(/위반|보존율/)
+  })
+})
+
+describe('patchStats', () => {
+  it('gives each fact as a number and a word', () => {
+    const subbed = r([ch('substitute', [600, 660], [600, 660]), ch('keep', [700, 760], [700, 760])], 0.84)
+    expect(patchStats(subbed)).toEqual([
+      { value: '84%', label: '원래 계획 그대로' },
+      { value: '1곳', label: '근처 다른 곳으로' },
+    ])
   })
 })

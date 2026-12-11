@@ -49,14 +49,16 @@
   --row-edge: var(--op-add-edge);
 }
 
-/* the patch: a piece of linen stitched on with thread in the op colour */
+/* A changed piece: a card with a band in the op colour down its left edge. It was a dashed
+   edge, with dashed chips and tags inside it: three kinds of stitch on one card (2026-12-11). */
 .diff-row:not([data-op='keep']) {
   margin: var(--space-2) 0;
-  padding: var(--space-3) var(--space-3);
-  border: var(--patch-stitch-width) var(--patch-stitch-style) var(--row-edge);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid rgba(36, 49, 77, 0.14);
+  border-left: 5px solid var(--row-edge);
   border-radius: var(--radius-md);
   background: var(--tp-lace);
-  box-shadow: 0 2px 0 rgba(36, 49, 77, 0.08);
+  box-shadow: 0 2px 0 rgba(36, 49, 77, 0.06);
 }
 
 .diff-row[data-op='keep'] {
@@ -112,7 +114,7 @@
 .diff-row__chip {
   flex: none;
   padding: 0 var(--space-3);
-  border: 1.5px dashed var(--row-edge);
+  border: 1.5px solid var(--row-edge);
   border-radius: var(--radius-sm);
   background: var(--row-bg);
   color: var(--row-fg);
@@ -122,7 +124,7 @@
 }
 
 .diff-row[data-op='keep'] .diff-row__chip {
-  border-style: dashed;
+  border-style: solid;
   border-color: var(--tp-hemp);
   background: transparent;
   color: var(--color-text-muted);
@@ -165,7 +167,7 @@
 .diff-row__tag {
   align-self: flex-start;
   padding: 0 var(--space-2);
-  border: 1px dashed var(--row-edge);
+  border: 1px solid var(--row-edge);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -176,15 +178,15 @@
   margin-top: var(--space-1);
 }
 
-/* On a kept row: a small mustard dot after the name instead of a line of text. */
-.diff-row__check-mark {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: var(--space-1);
-  border-radius: 50%;
+/* On a kept row: "확인 필요" in mustard, small, under the time line. */
+.diff-row__check-tag {
+  align-self: flex-start;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
   background: var(--tp-mustard);
-  vertical-align: 0.2em;
+  color: #1f2328;
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 /* Kept rows step back: lighter name and time, smaller patch, so the eye goes to the changes. */
