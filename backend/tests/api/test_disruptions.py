@@ -90,7 +90,7 @@ def test_rain_with_no_time_and_a_moved_booking_both_come_back(ask):
     assert body["status"] == "ok"
     assert [e["type"] for e in body["events"]] == ["WEATHER", "RESERVATION_CHANGE"]
     assert body["chips"] == [
-        "지금(09:00)부터 비 · 하루 종일",
+        "지금(09:00)부터 하루 종일 비가 와요",
         "시부야 스카이 예약 17:00 → 16:00",
         "실내 위주로 · 야외 조각은 실내 장소를 먼저 찾아요",
     ]
@@ -104,7 +104,7 @@ def test_one_missing_value_does_not_fail_the_rest(ask):
     body = ask(_msg(_event(type="WEATHER"), _event(type="WAIT", activity_hint="라멘"))).json()
     assert body["status"] == "needs_input"
     assert [e["type"] for e in body["events"]] == ["WEATHER"]  # understood, shown as a chip
-    assert body["chips"] == ["지금(09:00)부터 비 · 끝나는 시각 미정"]
+    assert body["chips"] == ["지금(09:00)부터 비가 와요"]
     assert body["problem"]["detail"] == "라멘 점심에서 얼마나 기다려야 하나요?"
 
 

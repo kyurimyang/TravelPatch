@@ -243,16 +243,6 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
           )}
         </section>
 
-        {candidates.length > 1 && !showOthers && (
-          <div className="diff-view__recommended">
-            <p>
-              <b>추천 패치</b> · {strategyLabel(candidate.strategy)} · {tabLine(candidate)}
-            </p>
-            <button type="button" className="why__link" onClick={() => setShowOthers(true)}>
-              다른 안 {candidates.length - 1}개도 보기
-            </button>
-          </div>
-        )}
         {(candidates.length > 1 && showOthers) && (
         <div role="tablist" aria-label="패치 후보" className="diff-view__tabs">
           {candidates.map((c, i) => (
@@ -274,7 +264,14 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
         </div>
         )}
 
+        {/* The summary says what the patch does; the "추천 패치 · 균형 · ..." line above it said
+            the same again (2026-12-11). The other plans stay one tap away. */}
         <SummaryBar result={result} dayRate={dayRate} />
+        {candidates.length > 1 && !showOthers && (
+          <button type="button" className="why__link diff-view__others" onClick={() => setShowOthers(true)}>
+            다른 안 {candidates.length - 1}개도 보기
+          </button>
+        )}
 
         <section className="diff-view__preview" aria-label="선택한 패치 미리보기">
           <div className="diff-view__preview-head">

@@ -70,26 +70,10 @@
 
 /* Candidates as cloth samples pinned to a card: a swatch, the name, one plain line.
    (They were filled navy buttons with metrics, 2026-11-24.) */
-/* The recommended patch, with the others one tap away (2026-12-03). */
-.diff-view__recommended {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-}
-
-.diff-view__recommended p {
-  margin: 0;
-  color: var(--color-text);
-}
-
-.diff-view__recommended b {
-  color: var(--tp-indigo);
-}
-
-.diff-view__recommended .why__link {
+.diff-view__others {
+  align-self: flex-end;
   min-height: 44px;
+  margin-top: calc(-1 * var(--space-3));
 }
 
 .diff-view__tabs {

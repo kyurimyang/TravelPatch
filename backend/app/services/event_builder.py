@@ -257,13 +257,15 @@ def _weather(draft: EventDraft, ctx: _Ctx) -> InterpretItem:
     event = WeatherEvent(
         occurred_at=ctx.now, location_id=ctx.location_id, start_time=start, end_time=end
     )
+    # Said as a sentence; an unknown end is left unsaid ("끝나는 시각 미정" read as a system
+    # message, 2026-12-11).
     until = (
-        f"{hhmm(end)}까지"
+        f"{hhmm(end)}까지 "
         if end is not None
-        else ("하루 종일" if draft.whole_day else "끝나는 시각 미정")
+        else ("하루 종일 " if draft.whole_day else "")
     )
     when = f"{after.title} 끝나고({hhmm(start)})" if after else _now_label(start, assumed)
-    chip = f"{when}부터 비 · {until}"
+    chip = f"{when}부터 {until}비가 와요"
     return InterpretItem(draft=draft, event=event, chip=chip, assumed=assumed, question=question)
 
 

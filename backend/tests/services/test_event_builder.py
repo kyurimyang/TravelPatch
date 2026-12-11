@@ -84,7 +84,7 @@ def test_rain_after_a_piece_starts_when_it_ends():
     # "점심 이후로 비": from the end of lunch (13:30), not 12:00 (QA 2026-12-07).
     item = _item(type="WEATHER", activity_hint="점심")
     assert item.event.start_time == 13 * 60 + 30 and not item.assumed
-    assert item.chip == "이치란 끝나고(13:30)부터 비 · 끝나는 시각 미정"
+    assert item.chip == "이치란 끝나고(13:30)부터 비가 와요"
 
 
 def test_weather_parses_clock_times():
@@ -95,13 +95,13 @@ def test_weather_parses_clock_times():
 def test_weather_without_time_is_from_now():
     item = _item(type="WEATHER")
     assert (item.event.start_time, item.event.end_time) == (NOW, None)
-    assert item.chip == "지금(09:00)부터 비 · 끝나는 시각 미정" and item.assumed
+    assert item.chip == "지금(09:00)부터 비가 와요" and item.assumed
 
 
 def test_whole_day_rain_is_from_now_to_the_end_of_the_day():
     item = _item(type="WEATHER", whole_day=True)
     assert (item.event.start_time, item.event.end_time) == (NOW, None)
-    assert item.chip == "지금(09:00)부터 비 · 하루 종일"
+    assert item.chip == "지금(09:00)부터 하루 종일 비가 와요"
 
 
 @pytest.mark.parametrize("bad", ["12시", "25:00", "12:60", "noon"])

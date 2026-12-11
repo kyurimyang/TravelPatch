@@ -123,7 +123,7 @@ class InterpretResponse(_Frozen):
     items: tuple[InterpretItem, ...] = ()
     wishes: tuple[Wish, ...] = ()
     # Korean chip text filled from the events' own numbers (CLAUDE.md rule 5), events first,
-    # then wishes, e.g. "지금(14:00)부터 비 · 하루 종일". Shown so the user can check.
+    # then wishes, e.g. "지금(14:00)부터 하루 종일 비가 와요". Shown so the user can check.
     chips: tuple[str, ...] = ()
     # The wish chips again, with the wish each one stands for (so the screen can take one out).
     wish_chips: tuple[WishChip, ...] = ()

@@ -60,7 +60,7 @@ export function quickResponse(
     case 'rain': {
       const at = end(Number(value))
       return ok({ type: 'WEATHER', occurred_at: now, start_time: at, end_time: null, location_id: where }, [
-        `${formatTime(at)}부터 비 · 끝나는 시각 미정`,
+        `${formatTime(at)}부터 비가 와요`,
       ])
     }
     case 'closed':
