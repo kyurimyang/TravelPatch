@@ -49,16 +49,21 @@
   --row-edge: var(--op-add-edge);
 }
 
-/* A changed piece: a card with a band in the op colour down its left edge. It was a dashed
-   edge, with dashed chips and tags inside it: three kinds of stitch on one card (2026-12-11). */
+/* A changed piece: the whole card tinted in the op colour, no edge (2026-12-12). A dashed edge
+   with dashed chips inside was three stitches on one card; a band down a rounded left edge bent
+   at the corners. The tint reads as a patch of other cloth laid on the day. */
 .diff-row:not([data-op='keep']) {
   margin: var(--space-2) 0;
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  border: 1px solid rgba(36, 49, 77, 0.14);
-  border-left: 5px solid var(--row-edge);
+  padding: var(--space-3);
+  border: 0;
   border-radius: var(--radius-md);
+  background: var(--row-bg);
+}
+
+/* On the tinted card the chip and the tag sit on light cloth, so they stay readable. */
+.diff-row:not([data-op='keep']) .diff-row__chip,
+.diff-row:not([data-op='keep']) .diff-row__tag {
   background: var(--tp-lace);
-  box-shadow: 0 2px 0 rgba(36, 49, 77, 0.06);
 }
 
 .diff-row[data-op='keep'] {
