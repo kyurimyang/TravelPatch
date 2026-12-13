@@ -7,8 +7,11 @@ current request and dropped. Requests ask for the fields they need (field mask),
 also what Google recommends to keep cost down.
 """
 
+import json
 import os
+import time
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 import httpx
@@ -35,6 +38,24 @@ SEARCH_WITH_HOURS_FIELDS = SEARCH_FIELDS + ",places.timeZone,places.regularOpeni
 # list asks for the names when it is shown and keeps them for that visit only (Google: store the
 # id, fetch fresh details when the user looks at the place).
 NAME_FIELDS = "id,displayName,shortFormattedAddress,timeZone"
+
+
+# Same answer for the same request within this many minutes, from this process's memory
+# (2026-12-14, before the demo): every reload, every screen and every guest asked Google again
+# for the same hotel, the same day's places and the same stand-in search. Memory only and for
+# minutes, like the browser's plan cache (frontend api/plans.ts): nothing is written anywhere,
+# so the terms decision of 2026-11-16 holds. PLACES_MEMORY_TTL_MIN overrides it; 0 turns it off.
+MEMORY_TTL_MIN = 30
+MEMORY_MAX_ENTRIES = 2000
+
+
+def _ttl_from_env() -> float:
+    raw = os.environ.get("PLACES_MEMORY_TTL_MIN", "").strip()
+    try:
+        minutes = float(raw) if raw else MEMORY_TTL_MIN
+    except ValueError:
+        minutes = MEMORY_TTL_MIN
+    return max(0.0, minutes) * 60
 
 
 class PlacesError(RuntimeError):
@@ -108,15 +129,48 @@ def _parse_periods(raw: dict[str, Any]) -> tuple[OpeningPeriod, ...] | None:
 
 
 class GooglePlacesClient:
-    def __init__(self, api_key: str | None = None, client: httpx.Client | None = None) -> None:
+    def __init__(
+        self,
+        api_key: str | None = None,
+        client: httpx.Client | None = None,
+        memory_ttl_s: float | None = None,
+        clock: Any = time.monotonic,
+    ) -> None:
         load_dotenv(_ENV_PATH)
         key = (api_key or os.environ.get("GOOGLE_PLACES_API_KEY", "")).strip()
         if not key:
             raise PlacesConfigError("GOOGLE_PLACES_API_KEY is not set (see .env)")
         self._key = key
         self._http = client or httpx.Client(timeout=TIMEOUT_SECONDS)
+        self._ttl = _ttl_from_env() if memory_ttl_s is None else memory_ttl_s
+        self._clock = clock
+        self._memory: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._lock = Lock()
 
     def _call(self, method: str, url: str, fields: str, **kwargs: Any) -> dict[str, Any]:
+        """One Places request, or its answer from memory when the same request was answered
+        within the TTL. Failures are never remembered: the next call asks Google again."""
+        if self._ttl <= 0:
+            return self._fetch(method, url, fields, **kwargs)
+        key = json.dumps([method, url, fields, kwargs], sort_keys=True, default=str)
+        now = self._clock()
+        with self._lock:
+            hit = self._memory.get(key)
+            if hit is not None and now - hit[0] < self._ttl:
+                return hit[1]
+        data = self._fetch(method, url, fields, **kwargs)
+        with self._lock:
+            if len(self._memory) >= MEMORY_MAX_ENTRIES:
+                # Drop the expired ones; if all are fresh, the oldest half.
+                fresh = {k: v for k, v in self._memory.items() if now - v[0] < self._ttl}
+                if len(fresh) >= MEMORY_MAX_ENTRIES:
+                    by_age = sorted(fresh.items(), key=lambda kv: kv[1][0])
+                    fresh = dict(by_age[len(by_age) // 2 :])
+                self._memory = fresh
+            self._memory[key] = (now, data)
+        return data
+
+    def _fetch(self, method: str, url: str, fields: str, **kwargs: Any) -> dict[str, Any]:
         headers = {"X-Goog-Api-Key": self._key, "X-Goog-FieldMask": fields}
         try:
             response = self._http.request(method, url, headers=headers, **kwargs)

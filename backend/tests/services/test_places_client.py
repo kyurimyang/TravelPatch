@@ -176,3 +176,76 @@ def test_the_plain_search_does_not_ask_for_hours():
 
     _client(handler).search("시부야 스카이")
     assert "regularOpeningHours" not in seen["mask"]
+
+
+# Memory of answers (2026-12-14): the same request within the TTL does not reach Google again.
+
+_PLACE = {"id": "p1", "location": {"latitude": 35.6, "longitude": 139.7}}
+
+
+def _counting(ttl_s: float, clock, status: int = 200):
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        return httpx.Response(status, json=_PLACE if status == 200 else {})
+
+    client = GooglePlacesClient(
+        api_key=KEY,
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+        memory_ttl_s=ttl_s,
+        clock=clock,
+    )
+    return client, calls
+
+
+def test_same_details_within_the_ttl_is_asked_once():
+    t = [0.0]
+    client, calls = _counting(1800, lambda: t[0])
+    client.details("p1")
+    t[0] = 1799
+    assert client.details("p1").place_id == "p1"
+    assert len(calls) == 1
+
+
+def test_after_the_ttl_google_is_asked_again():
+    t = [0.0]
+    client, calls = _counting(1800, lambda: t[0])
+    client.details("p1")
+    t[0] = 1800
+    client.details("p1")
+    assert len(calls) == 2
+
+
+def test_different_requests_are_not_mixed_up():
+    client, calls = _counting(1800, lambda: 0.0)
+    client.details("p1")
+    client.details("p2")
+    client.name("p1")  # same place, other fields
+    assert len(calls) == 3
+
+
+def test_a_failure_is_not_remembered():
+    client, calls = _counting(1800, lambda: 0.0, status=429)
+    for _ in range(2):
+        with pytest.raises(PlacesError):
+            client.details("p1")
+    assert len(calls) == 2
+
+
+def test_ttl_zero_turns_the_memory_off():
+    client, calls = _counting(0, lambda: 0.0)
+    client.details("p1")
+    client.details("p1")
+    assert len(calls) == 2
+
+
+def test_ttl_comes_from_the_environment(monkeypatch):
+    monkeypatch.setenv("PLACES_MEMORY_TTL_MIN", "0")
+    client = GooglePlacesClient(
+        api_key=KEY,
+        client=httpx.Client(
+            transport=httpx.MockTransport(lambda r: httpx.Response(200, json=_PLACE))
+        ),
+    )
+    assert client._ttl == 0
