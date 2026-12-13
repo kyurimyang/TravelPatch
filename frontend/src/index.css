@@ -23,3 +23,16 @@ body {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* "동작 줄이기" on the device: every transition and animation stops at its end state, wherever
+   it is declared (the loader, tab icons and map pulse also have their own rules). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
