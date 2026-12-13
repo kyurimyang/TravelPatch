@@ -8,12 +8,12 @@
   border: 0;
   border-radius: var(--radius-md);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
   font-size: var(--text-md);
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: 0 3px 0 #121a2b;
+  box-shadow: 0 3px 0 var(--tp-indigo-shadow);
   outline: 2px dashed var(--tp-copper);
   outline-offset: -6px;
 }

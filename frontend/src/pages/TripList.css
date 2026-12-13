@@ -178,7 +178,7 @@
   padding: 1px var(--space-2);
   border-radius: var(--radius-xs);
   background: var(--tp-rust);
-  color: #ffffff;
+  color: var(--color-on-dark);
   font-family: var(--font-label);
   font-size: var(--text-sm);
   font-weight: 700;
@@ -187,12 +187,12 @@
 /* on the road: the stub is denim, sewn in cream */
 .trip-card--ongoing .trip-card__stub {
   background: var(--tp-weave);
-  color: #fdfaf3;
-  border-left-color: #f6ecd8;
+  color: var(--tp-lace);
+  border-left-color: var(--tp-thread-cream);
 }
 
 .trip-card--ongoing .trip-card__stub-label {
-  color: #e3d3b5;
+  color: var(--tp-hemp);
 }
 
 .trip-card--past .trip-card__open {

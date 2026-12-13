@@ -39,7 +39,7 @@
 .travel-mode__option:has(input:checked) {
   border: 2px dashed var(--tp-copper);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }
 
 .travel-mode__option:has(input:checked) span {

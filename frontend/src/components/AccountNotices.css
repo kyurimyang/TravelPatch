@@ -47,7 +47,7 @@
 .account-notice__btn--main {
   border-color: var(--tp-indigo);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }
 
 .account-notice__btn:disabled {
@@ -106,7 +106,7 @@
 .guest-strip__main {
   border: 1.5px solid var(--tp-indigo);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }
 
 .guest-strip__quiet {

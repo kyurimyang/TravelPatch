@@ -48,7 +48,7 @@
   border: 1.5px solid var(--tp-edge-ui);
   border-radius: var(--radius-sm);
   background: var(--tp-linen);
-  color: #1f2328;
+  color: var(--color-text);
   font-family: var(--font-label);
   font-size: var(--text-md);
   line-height: 1.1;
@@ -59,18 +59,18 @@
   display: block;
   font-family: var(--font-sans);
   font-size: var(--text-xs);
-  color: #2b3a4a;
+  color: var(--color-text-ink);
 }
 
 .main-screen__days button[aria-current='true'] {
   border: 2px solid var(--tp-indigo);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
   font-weight: 700;
 }
 
 .main-screen__days button[aria-current='true'] span {
-  color: #ffffff;
+  color: var(--color-on-dark);
 }
 
 .main-screen__map {
@@ -151,7 +151,7 @@
 .main-screen__label b {
   padding: 1px var(--space-2);
   background: var(--tp-linen);
-  color: #1f2328;
+  color: var(--color-text);
   font-size: var(--text-xs);
   font-weight: 700;
   line-height: 1.4;
@@ -162,7 +162,7 @@
    out of narrow pieces). */
 .main-screen__label b[data-next='true'] {
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }
 
 
@@ -174,7 +174,7 @@
   overflow: hidden;
   padding: 1px var(--space-2);
   background: var(--tp-linen);
-  color: #1f2328;
+  color: var(--color-text);
   font-family: var(--font-label);
   font-size: var(--text-sm);
   line-height: 1.3;

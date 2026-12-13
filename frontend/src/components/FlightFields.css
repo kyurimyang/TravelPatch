@@ -26,7 +26,7 @@
   appearance: none;
   border: 1.5px dashed var(--tp-denim-deep);
   border-radius: var(--radius-xs);
-  background: #ffffff;
+  background: var(--color-surface);
   cursor: pointer;
 }
 
@@ -40,8 +40,8 @@
   width: 10px;
   height: 6px;
   margin-top: -3px;
-  border-left: 2.5px solid #fdfaf3;
-  border-bottom: 2.5px solid #fdfaf3;
+  border-left: 2.5px solid var(--tp-lace);
+  border-bottom: 2.5px solid var(--tp-lace);
   transform: rotate(-45deg);
 }
 

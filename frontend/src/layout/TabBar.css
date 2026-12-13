@@ -67,11 +67,11 @@
 }
 
 .tab-bar__item.active .tab-ico__stitch {
-  stroke: #f6ecd8;
+  stroke: var(--tp-thread-cream);
 }
 
 .tab-bar__item.active .tab-ico__motif {
-  stroke: #fdfaf3;
+  stroke: var(--tp-lace);
 }
 
 /* The patchwork tab's corner cross-stitches sit on the page, not on the cloth: copper there. */

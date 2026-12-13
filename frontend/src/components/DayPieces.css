@@ -180,7 +180,7 @@
 .day-pieces__tabs button[aria-selected='true'] {
   border-color: var(--tp-indigo);
   background: var(--tp-indigo);
-  color: #fff;
+  color: var(--color-on-dark);
 }
 
 .day-pieces__summary {
