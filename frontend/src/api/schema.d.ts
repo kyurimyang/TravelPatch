@@ -1193,6 +1193,11 @@ export interface components {
              */
             relaxations: components["schemas"]["Relaxation"][];
             used_input?: components["schemas"]["RecoveryInput"] | null;
+            /**
+             * Search Failed
+             * @default false
+             */
+            search_failed: boolean;
         };
         /** RecoveryResult */
         RecoveryResult: {

@@ -236,6 +236,11 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
             </ul>
           )}
           <PieceStrip changes={result.changes} titleOf={titleOf} reason={checkReason} />
+          {state.response.search_failed && (
+            <p className="diff-view__notice" role="status">
+              지금은 대체 장소를 검색하지 못했어요. 검색되면 대신 갈 곳이 있는 일정도 빠져 있을 수 있어요.
+            </p>
+          )}
           {tiredButNothingToEase && (
             <p className="diff-view__notice" role="status">
               많이 걷는 곳으로 확인된 조각이 없어서, 지친 것 때문에 줄인 곳은 없어요.

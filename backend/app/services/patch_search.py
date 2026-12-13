@@ -14,7 +14,7 @@ from collections.abc import Callable
 
 from app.llm.provider import LLMProvider
 from app.schemas.recovery import RecoveryInput, RecoveryResponse
-from app.services.places_client import GooglePlacesClient
+from app.services.places_client import GooglePlacesClient, PlacesError
 from app.services.recovery_service import run_recovery
 from app.services.substitute_finder import (
     add_substitutes_for,
@@ -62,6 +62,21 @@ def log_unused_substitutes(inp: RecoveryInput, response: RecoveryResponse) -> No
             log.warning("%s: %d substitutes found, every candidate still drops it", aid, n)
 
 
+class _WatchedPlaces:
+    """Remembers that a search failed; substitute_finder itself carries on without results."""
+
+    def __init__(self, places: GooglePlacesClient) -> None:
+        self._places = places
+        self.failed = False
+
+    def search_with_hours(self, *args, **kwargs):
+        try:
+            return self._places.search_with_hours(*args, **kwargs)
+        except PlacesError:
+            self.failed = True
+            raise
+
+
 def recover_with_search(
     inp: RecoveryInput,
     provider: LLMProvider | None,
@@ -73,23 +88,32 @@ def recover_with_search(
     Without a provider or Google, the engine alone (the same answer as a server with no keys).
     `keep`: pieces never given a stand-in (services/holds.no_stand_in)."""
     can = provider is not None and places is not None
+    watched = _WatchedPlaces(places) if places is not None else None
     closed = [a for a in closed_targets(inp) if a not in keep]
     indoor = [a for a in indoor_targets(inp) if a not in keep]
-    if can and (closed or indoor) and may_search():
+    wanted = bool(can and (closed or indoor))
+    allowed = wanted and may_search()
+    refused = wanted and not allowed  # the day's quota said no
+    if allowed:
         # A closed outdoor piece in the rain is in both lists: one search (an indoor one).
         inp = add_substitutes_for(
             inp,
             [*closed, *indoor],
             provider,
-            places,
+            watched,
             indoor=frozenset(indoor),
             closed=frozenset(closed),
         )
     response = run_recovery(inp)
     targets = dropped_worth_a_search(inp, response, keep)
-    if targets and can and may_search():
-        richer = add_substitutes_for(inp, targets, provider, places)
-        if richer is not inp:
-            inp, response = richer, run_recovery(richer)
+    if targets and can:
+        if may_search():
+            richer = add_substitutes_for(inp, targets, provider, watched)
+            if richer is not inp:
+                inp, response = richer, run_recovery(richer)
+        else:
+            refused = True
+    if refused or (watched is not None and watched.failed):
+        response = response.model_copy(update={"search_failed": True})
     log_unused_substitutes(inp, response)
     return inp, response

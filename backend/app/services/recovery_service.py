@@ -14,6 +14,7 @@ from app.schemas.recovery import (
     RestoreRequest,
     RestoreResponse,
 )
+from app.services.planned_gaps import trust_planned_gaps
 from app.services.substitute_finder import needs_check_ids
 
 
@@ -41,7 +42,7 @@ def _recover_logged(inp: RecoveryInput) -> list[RecoveryResult]:
     One means the solver let a hard constraint through: never silent, never shown to the user."""
     discards: list[Discard] = []
     # "쉬고 싶어요" shows the relaxed candidate first; the set of strategies is the same.
-    results = recover(inp, strategies_for(inp.wishes), discards=discards)
+    results = recover(trust_planned_gaps(inp), strategies_for(inp.wishes), discards=discards)
     for d in discards:
         detail = "; ".join(f"{v.kind} {v.activity_id}: {v.detail}" for v in d.violations)
         log.warning("validator rejected the %s candidate: %s", d.strategy, detail)
@@ -71,8 +72,8 @@ def run_recovery(inp: RecoveryInput) -> RecoveryResponse:
         _mark_unknown_substitutes(inp, r.model_copy(update={"solver_ms": solver_ms}))
         for r in results
     )
-    blockers = () if candidates else tuple(find_blockers(inp))
-    relaxed = () if candidates else tuple(relaxations(inp))
+    blockers = () if candidates else tuple(find_blockers(trust_planned_gaps(inp)))
+    relaxed = () if candidates else tuple(relaxations(trust_planned_gaps(inp)))
     return RecoveryResponse(
         candidates=candidates, blockers=blockers, relaxations=relaxed, used_input=inp
     )
@@ -94,7 +95,7 @@ def run_restore(req: RestoreRequest) -> RestoreResponse:
     base = next((r for r in _recover_logged(req.input) if r.strategy == req.strategy), None)
     if base is None:
         raise LookupError(f"no candidate for strategy: {req.strategy}")
-    cf = restore(req.input, base, req.activity_id)
+    cf = restore(trust_planned_gaps(req.input), base, req.activity_id)
     if cf is not None:
         timed = _mark_unknown_substitutes(
             req.input, cf.result.model_copy(update={"solver_ms": _elapsed_ms(start)})

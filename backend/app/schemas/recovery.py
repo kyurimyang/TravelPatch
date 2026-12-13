@@ -130,6 +130,9 @@ class RecoveryResponse(_Frozen):
     # added substitutes for a closure; the client sends this one back (restore, re-run) so the
     # same substitutes are used again instead of a new search.
     used_input: "RecoveryInput | None" = None
+    # A stand-in was wanted but could not be searched (Google's limit or an error, or the day's
+    # quota): a piece may be dropped only for that reason, so the screen says so.
+    search_failed: bool = False
 
 
 # Caps on one day's size (MAX_ACTIVITIES: models.py), so an oversized request cannot hold
