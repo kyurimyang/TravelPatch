@@ -53,12 +53,12 @@ flowchart LR
 | 전부 뒤로 밀기 | 62% | 93.8% |
 | LLM 단독 | 83% | 78.2% |
 | LLM + 검증기 | 0% (42개는 답 못 냄) | 82.9% |
-| TravelPatch 엔진 | 0% | 90.2% |
+| TravelPatch 엔진 | 0% (5개는 해 없음) | 90.4% |
 
-- 사건 2–3개가 겹친 30개 시나리오에서도 위반 0%, 보존율 90.5%였다.
-- 한 줄 입력 해석은 문장 52개 중 50개, 사건이 겹친 문장 12개 중 12개를 맞혔다(처음엔 52개 중 43개).
+- 사건 2–3개가 겹친 30개 시나리오에서도 위반 0%, 28개 해결, 보존율 90.9%였다.
+- 한 줄 입력 해석은 실제 모델 기준 63문장 중 57문장(90.5%)에서, 수정 후 67문장 전부 통과했다.
 
-자세한 결과: [`eval/results/summary.md`](eval/results/summary.md)
+자세한 결과: [`eval/results/summary.md`](eval/results/summary.md) · [`multi30`](eval/results/multi30/summary.md) · [한 줄 해석](eval/results/live_interpret_2026-12-07.md)
 
 ## 트러블슈팅
 
@@ -71,7 +71,7 @@ flowchart LR
 
 FastAPI · Pydantic v2 · Python 3.12 · React 19 · TypeScript · Vite · Supabase · OpenAI · Google Places · Vercel · Render
 
-테스트: 백엔드 826개, 프론트 173개, 실제 API 호출 테스트 79개
+테스트: 백엔드 871개, 프론트 187개, 실제 API 호출 테스트 94개
 
 ## 실행 방법
 
