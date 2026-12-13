@@ -213,6 +213,9 @@ export default function Recover() {
   const arrivalDay =
     source === 'trip' && !!trip?.arrival && trip.days[dayIndex]?.date === trip.startDate
   const next = nextActivity(activities, nowMin)
+  // Already started at the time chosen above: it is the piece the user is in, not the next one
+  // (design review 2026-12-12: at 11:00 a 10:30 piece showed as "다음 조각").
+  const nextIsNow = !!next && next.planned_start <= nowMin
   const titleOf = (id: string) => activities.find((a) => a.id === id)?.title ?? id
 
   async function understand() {
@@ -387,7 +390,7 @@ export default function Recover() {
         {next && (
           <section className="recover__next tp-fabric" aria-label="지금 걸려 있는 조각">
             <span>
-              <span>다음 조각</span>
+              <span>{nextIsNow ? '지금 조각' : '다음 조각'}</span>
               <b>
                 {formatTime(next.planned_start)} {next.title}
               </b>

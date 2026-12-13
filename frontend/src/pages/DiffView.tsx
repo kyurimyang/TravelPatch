@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { createRecovery, lockActivities, restoreActivity } from '../api/recoveries'
-import type { Counterfactual, RecoveryInput, RecoveryResponse, RecoveryResult } from '../api/types'
+import type { Counterfactual, RecoveryInput, RecoveryResponse, RecoveryResult, RestoreResponse } from '../api/types'
 import { CandidateCard } from '../components/CandidateCard'
 import { SummaryBar } from '../components/SummaryBar'
 import { WhyPanel } from '../components/WhyPanel'
@@ -176,10 +176,10 @@ function DiffViewScreen({ nav }: { nav: RecoveryState }) {
   const eventTypes = [event, ...(nav?.moreEvents ?? [])].map((e) => e.type)
   const checkReason = eventTypes.includes('FATIGUE') ? 'walking' : eventTypes.includes('WEATHER') ? 'rain' : 'open'
 
-  async function restore(activityId: string): Promise<Counterfactual | null> {
+  async function restore(activityId: string): Promise<RestoreResponse> {
     const res = await restoreActivity({ input: currentInput, strategy: candidate.strategy, activity_id: activityId })
     if (res.counterfactual && res.used_input) restoredInputs.current.set(`${candidate.strategy}|${activityId}`, res.used_input)
-    return res.counterfactual ?? null
+    return res
   }
 
   function adopt(cf: Counterfactual) {

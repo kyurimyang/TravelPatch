@@ -297,3 +297,8 @@ class RestoreResponse(_Frozen):
     # The input with X added to keep_ids: sent back by the client for the next restore or lock,
     # so this restore is not lost (2026-12-03). None when there is no plan that keeps X.
     used_input: "RecoveryInput | None" = None
+    # With no plan that keeps X: why, from the engine only (design review 2026-12-12: "살리기"
+    # ended with no reason). Blockers are certain causes with X kept; when there are none, the
+    # relaxations name a "must" that, loosened, lets X in. Both empty: no single cause found.
+    blockers: tuple[Blocker, ...] = ()
+    relaxations: tuple[Relaxation, ...] = ()

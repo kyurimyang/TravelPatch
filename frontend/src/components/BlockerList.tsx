@@ -2,7 +2,7 @@ import type { Blocker } from '../api/types'
 import { formatTime } from '../lib/time'
 
 // Why no plan exists. The backend only names causes it is sure of; an empty list means "unknown".
-function describe(blocker: Blocker, title: string): string {
+export function describeBlocker(blocker: Blocker, title: string): string {
   switch (blocker.kind) {
     case 'reserved_in_past':
       return `${title}: 예약 시각${
@@ -50,7 +50,7 @@ export function BlockerList({ blockers, titleOf }: Props) {
         <ul>
           {blockers.map((b) => (
             <li key={`${b.kind}-${b.activity_id}`}>
-              {describe(b, titleOf.get(b.activity_id) ?? b.activity_id)}
+              {describeBlocker(b, titleOf.get(b.activity_id) ?? b.activity_id)}
             </li>
           ))}
         </ul>

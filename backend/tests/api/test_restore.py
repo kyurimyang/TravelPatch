@@ -87,3 +87,28 @@ def test_when_no_valid_plan_keeps_it_the_answer_is_null_not_an_error() -> None:
     )
     assert res.status_code == 200
     assert res.json() == {"counterfactual": None, "used_input": None}
+
+
+def _eval(name: str) -> dict:
+    raw = json.loads((SCENARIOS / "eval50" / name).read_text(encoding="utf-8"))
+    raw.pop("expected", None)
+    return raw
+
+
+def test_a_restore_with_no_plan_names_the_booking_in_the_way() -> None:
+    # Design review 2026-12-12: "살리기" ended with "no plan" and no reason. Keeping a1 here
+    # cannot reach its booking after a0's extension: a certain cause, so it is named.
+    body = {"input": _eval("i02_extend.json"), "strategy": "balanced", "activity_id": "a1"}
+    res = client.post("/recoveries/restore", json=body).json()
+    assert res["counterfactual"] is None
+    assert ("reservations_clash", "a1") in {(b["kind"], b["activity_id"]) for b in res["blockers"]}
+    assert res["relaxations"] == []
+
+
+def test_a_restore_with_no_plan_and_no_certain_cause_names_the_must_in_the_way() -> None:
+    # No blocker is certain, but taking the "must" a0 down to "nice" lets a1 back in.
+    body = {"input": _eval("i05_delay.json"), "strategy": "balanced", "activity_id": "a1"}
+    res = client.post("/recoveries/restore", json=body).json()
+    assert res["counterfactual"] is None
+    assert res["blockers"] == []
+    assert [r["activity_id"] for r in res["relaxations"]] == ["a0"]

@@ -31,7 +31,8 @@
 
 .no-patch__tag {
   align-self: flex-start;
-  padding: 0 var(--space-3);
+  /* Room above and below the text: the stitch (.tp-tagstitch, 3px inside) ran across it (design review 2026-12-12). */
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--tp-thread-loose);
   color: #ffffff;

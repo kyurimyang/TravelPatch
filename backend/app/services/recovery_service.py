@@ -106,4 +106,11 @@ def run_restore(req: RestoreRequest) -> RestoreResponse:
         keep = (*req.input.keep_ids, req.activity_id)
         kept = req.input.model_copy(update={"keep_ids": tuple(dict.fromkeys(keep))})
         return RestoreResponse(counterfactual=cf, used_input=kept)
-    return RestoreResponse(counterfactual=cf)
+    # No plan keeps X: say why, with X held the way the solver held it.
+    held = trust_planned_gaps(req.input)
+    held = held.model_copy(
+        update={"keep_ids": tuple(dict.fromkeys((*held.keep_ids, req.activity_id)))}
+    )
+    blockers = tuple(find_blockers(held))
+    relaxed = () if blockers else tuple(relaxations(held))
+    return RestoreResponse(counterfactual=None, blockers=blockers, relaxations=relaxed)

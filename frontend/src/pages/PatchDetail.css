@@ -107,6 +107,8 @@
 
 .patch-detail__op {
   flex: none;
+  /* Room above and below the text: the stitch (.tp-tagstitch, 3px inside) ran across it (design review 2026-12-12). */
+  padding: var(--space-1) var(--space-2);
   font-family: var(--font-label);
   font-size: var(--text-sm);
 }

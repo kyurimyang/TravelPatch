@@ -1262,6 +1262,16 @@ export interface components {
         RestoreResponse: {
             counterfactual: components["schemas"]["Counterfactual"] | null;
             used_input?: components["schemas"]["RecoveryInput"] | null;
+            /**
+             * Blockers
+             * @default []
+             */
+            blockers: components["schemas"]["Blocker"][];
+            /**
+             * Relaxations
+             * @default []
+             */
+            relaxations: components["schemas"]["Relaxation"][];
         };
         /**
          * SideEffect

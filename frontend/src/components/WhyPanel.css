@@ -26,6 +26,13 @@
   color: var(--color-text-muted);
 }
 
+/* "살리기" with no plan: the reason is the answer, so it takes the whole row and full colour. */
+.why__note--blocked {
+  flex-basis: 100%;
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
 .why--open {
   flex-direction: column;
   align-items: stretch;
