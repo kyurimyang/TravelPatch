@@ -63,7 +63,7 @@
 /* the thread: same dashes, in thread colour, uncovered by the growing mask */
 .stitch-loader__thread {
   fill: none;
-  stroke: #f6ecd8;
+  stroke: var(--tp-thread-cream);
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-dasharray: 1.6 1.2;
@@ -71,7 +71,7 @@
 
 .stitch-loader__reveal {
   fill: none;
-  stroke: #ffffff;
+  stroke: var(--color-surface);
   stroke-width: 12;
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
@@ -140,7 +140,7 @@
 /* cabin windows: a short run of small stitches down the fuselage */
 .stitch-loader__windows {
   fill: none;
-  stroke: #f6ecd8;
+  stroke: var(--tp-thread-cream);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 0.1 6;

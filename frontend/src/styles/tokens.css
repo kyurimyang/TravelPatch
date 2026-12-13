@@ -10,6 +10,13 @@
   --color-text: #1f2328;
   --color-text-muted: #5b626b;
   --color-border: #d9dce0;
+  /* Moved here from page CSS (2026-12-14), same values as before: no colour on screen changed. */
+  --color-text-ink: #2b3a4a; /* dark slate on linen cards */
+  --color-text-soft: #3d4148; /* landing lead text */
+  --color-on-dark: #ffffff; /* text on denim, navy and other dark cloth */
+  --color-on-dark-muted: #e8dcc4; /* secondary text on dark cloth */
+  --color-alert: #a12a22; /* warning text (hole alert, confirm hints) */
+  --color-check: #b5432b; /* native checkbox accent */
 
   /* change types: bg / fg / edge. Cloth and thread from the patchwork palette (2026-11-24: the
      stock UI blue / amber / red read as generated): a pale wash of the cloth on linen, the text in
@@ -86,6 +93,8 @@
      fabrics, under the 3:1 non-text contrast (WCAG 1.4.11); this is 3.7:1 or more on all of them. */
   --tp-edge-ui: #8c7a5b;
   --tp-lace: #fdfaf3;
+  --tp-thread-cream: #f6ecd8; /* light stitching on dark cloth */
+  --tp-indigo-shadow: #121a2b; /* pressed edge under denim buttons */
   --tp-linen: #f8f1e3;
 
   /* threads: copper = normal stitching, loose red = warnings only */

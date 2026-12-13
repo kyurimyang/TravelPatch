@@ -195,7 +195,7 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--tp-mustard);
-  color: #1f2328;
+  color: var(--color-text);
   font-size: var(--text-xs);
   font-weight: 600;
 }

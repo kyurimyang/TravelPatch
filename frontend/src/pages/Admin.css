@@ -146,7 +146,7 @@
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
   font-size: var(--text-xs);
   white-space: nowrap;
 }
@@ -182,5 +182,5 @@
 .admin__filters button[aria-selected='true'] {
   border-color: var(--tp-copper);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }

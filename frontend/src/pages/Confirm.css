@@ -85,7 +85,7 @@
 }
 
 .confirm__summary--warn b {
-  color: #a12a22;
+  color: var(--color-alert);
 }
 
 .confirm__days {
@@ -100,7 +100,7 @@
   border: 2px dashed var(--tp-denim-deep);
   border-radius: var(--radius-sm);
   background: var(--tp-linen);
-  color: #1f2328;
+  color: var(--color-text);
   font-family: var(--font-label);
   font-size: var(--text-md);
   line-height: 1.1;
@@ -111,19 +111,19 @@
   display: block;
   font-family: var(--font-sans);
   font-size: var(--text-xs);
-  color: #2b3a4a;
+  color: var(--color-text-ink);
 }
 
 /* Selected day: also bold text so it is not conveyed by color alone. */
 .confirm__days button[aria-current='true'] {
   border: 2px solid var(--tp-indigo);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
   font-weight: 700;
 }
 
 .confirm__days button[aria-current='true'] span {
-  color: #e8dcc4;
+  color: var(--color-on-dark-muted);
 }
 
 .confirm__list {
@@ -208,7 +208,7 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: #b5432b;
+  accent-color: var(--color-check);
 }
 
 .confirm__option > span {
@@ -308,7 +308,7 @@
   margin: 0;
   font-size: var(--text-sm);
   font-weight: 700;
-  color: #a12a22;
+  color: var(--color-alert);
 }
 
 .confirm__link {

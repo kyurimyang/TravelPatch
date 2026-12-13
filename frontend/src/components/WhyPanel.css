@@ -76,7 +76,7 @@
   background: var(--tp-indigo);
   outline: 1.5px dashed var(--tp-copper);
   outline-offset: -4px;
-  color: #ffffff;
+  color: var(--color-on-dark);
   font: inherit;
   font-size: var(--text-base);
   font-weight: 700;

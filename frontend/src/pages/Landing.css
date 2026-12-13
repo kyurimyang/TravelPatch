@@ -33,7 +33,7 @@
   margin: 0;
   padding: var(--space-3) var(--space-6);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
   font-family: var(--font-label);
   font-size: var(--text-lg);
   font-weight: 700;
@@ -47,7 +47,7 @@
   margin: 0;
   font-size: var(--text-md);
   line-height: 1.5;
-  color: #3d4148;
+  color: var(--color-text-soft);
   text-align: center;
 }
 
@@ -147,7 +147,7 @@
   height: 26px;
   border-radius: var(--radius-sm);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
   font-family: var(--font-label);
   font-size: var(--text-sm);
   outline: 1px dashed rgba(255, 255, 255, 0.8);
@@ -182,7 +182,7 @@
   padding: var(--space-3) var(--space-4);
   border: 1.5px solid var(--tp-denim-deep);
   border-radius: var(--radius-md);
-  background: #ffffff;
+  background: var(--color-surface);
   font: inherit;
   font-size: var(--text-md);
   color: inherit;
@@ -283,5 +283,5 @@
 .landing__short-btn--main {
   border-color: var(--tp-indigo);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }

@@ -26,7 +26,7 @@
   padding: var(--space-hair) var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
   font-family: var(--font-label);
   font-size: var(--text-md);
 }
@@ -326,5 +326,5 @@
 .account__legal-tabs a[aria-current='page'] {
   border-color: var(--tp-copper);
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }

@@ -81,12 +81,12 @@
 
 .grade__pill--must {
   background: var(--tp-indigo);
-  color: #ffffff;
+  color: var(--color-on-dark);
 }
 
 .grade__pill--nice {
   background: var(--tp-mustard);
-  color: #1f2328;
+  color: var(--color-text);
 }
 
 .grade__pill--optional {
