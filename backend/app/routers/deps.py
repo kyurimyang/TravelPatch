@@ -1,6 +1,7 @@
 """Dependencies shared by routers. Tests swap them with app.dependency_overrides."""
 
 import logging
+import os
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated
@@ -159,9 +160,20 @@ def get_caller(
         raise HTTPException(status_code=401, detail=f"invalid token ({e})") from e
 
 
+def only_users() -> frozenset[str]:
+    """ONLY_USER_IDS (comma-separated Supabase user ids): when set, only these signed-in users
+    may make paid calls (Google, LLM); guests and everyone else are refused (2026-12-14, the
+    demo: free API quota must not be spent by others). Unset or empty = everyone, as before."""
+    raw = os.environ.get("ONLY_USER_IDS", "")
+    return frozenset(i.strip() for i in raw.split(",") if i.strip())
+
+
 def allow(caller: Caller, kind: Kind, quota: GuestQuota) -> bool:
     """One call of the day's limit: the signed-in user's own, or the guest's (per IP and in total).
     Signed-in users are counted too (2026-11-23): sign-up has no e-mail check."""
+    allowed = only_users()
+    if allowed and caller.user_id not in allowed:
+        return False
     if caller.user_id is not None:
         return quota.charge_user(kind, caller.user_id)
     return quota.charge(kind, caller.ip)

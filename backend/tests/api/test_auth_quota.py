@@ -122,3 +122,25 @@ def test_recomputing_from_the_answer_does_not_search_again() -> None:
     for _ in range(3):
         assert client.post("/recoveries", json=first["used_input"]).status_code == 200
     assert dict(q._count) == spent
+
+
+# ONLY_USER_IDS (2026-12-14, the demo): only the listed users may spend the paid budget.
+
+
+def test_only_listed_users_may_call_when_set(monkeypatch) -> None:
+    _quota(places=5, per_user=5)
+    monkeypatch.setenv("ONLY_USER_IDS", " someone-else , user-1 ")
+    assert _search({"Authorization": "Bearer good"}) == 200  # user-1 is listed
+    assert _search() == 429  # a guest is not
+
+
+def test_a_signed_in_user_not_listed_is_refused(monkeypatch) -> None:
+    _quota(places=5, per_user=5)
+    monkeypatch.setenv("ONLY_USER_IDS", "someone-else")
+    assert _search({"Authorization": "Bearer good"}) == 429
+
+
+def test_empty_list_means_everyone_as_before(monkeypatch) -> None:
+    _quota(places=5, per_user=5)
+    monkeypatch.setenv("ONLY_USER_IDS", " , ")
+    assert _search() == 200
