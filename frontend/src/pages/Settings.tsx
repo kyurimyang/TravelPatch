@@ -36,7 +36,7 @@ export default function Settings() {
     }
     const error = await auth.updatePassword(password)
     setPassword('')
-    setMessage(error ? { kind: 'error', text: error } : { kind: 'info', text: '비밀번호를 바꿨어요.' })
+    setMessage(error ? { kind: 'error', text: error } : { kind: 'info', text: hasPassword ? '비밀번호를 바꿨어요.' : '비밀번호를 추가했어요. 이제 이메일과 비밀번호로도 로그인할 수 있어요.' })
   }
 
   return (
@@ -66,9 +66,10 @@ export default function Settings() {
           <span>Google</span>
           <b className={google ? 'settings__on' : 'settings__off'}>{google ? '연결됨' : '연결 안 됨'}</b>
         </div>
-        {hasPassword && (
+        {/* A Google-only account can add a password here too (2026-12-14): the same account then
+            signs in with its e-mail and that password as well. */}
         <label className="settings__row">
-          <span>새 비밀번호</span>
+          <span>{hasPassword ? '새 비밀번호' : '비밀번호 추가'}</span>
           <input
             type="password"
             autoComplete="new-password"
@@ -76,10 +77,9 @@ export default function Settings() {
             onChange={(e) => setPassword(e.target.value)}
           />
           <button type="button" disabled={!password} onClick={savePassword}>
-            바꾸기
+            {hasPassword ? '바꾸기' : '추가'}
           </button>
         </label>
-        )}
       </section>
 
       {message && (
