@@ -1,5 +1,6 @@
 """Dependencies shared by routers. Tests swap them with app.dependency_overrides."""
 
+import hashlib
 import logging
 import os
 from dataclasses import dataclass
@@ -102,6 +103,7 @@ def get_routes_client_optional() -> GoogleRoutesClient | None:
 class Caller:
     user_id: str | None  # None = guest
     ip: str
+    email: str | None = None  # from the signed token; only compared, never stored or logged
 
 
 def get_verifier_optional() -> TokenVerifier | None:
@@ -155,9 +157,27 @@ def get_caller(
     if verifier is None:
         raise HTTPException(status_code=503, detail="SUPABASE_URL is not set: cannot check login")
     try:
+        if hasattr(verifier, "identity"):
+            user_id, email = verifier.identity(token)
+            return Caller(user_id=user_id, ip=ip, email=email)
         return Caller(user_id=verifier.user_id(token), ip=ip)
     except AuthError as e:
         raise HTTPException(status_code=401, detail=f"invalid token ({e})") from e
+
+
+# Demo lock kept in the repository (2026-12-14): the same as ONLY_USER_IDS, without touching the
+# host's settings. Supabase user ids are not secrets (a call still needs a token Supabase signed).
+# Empty = no lock. To turn it off after the demo, empty both tuples and push.
+DEMO_LOCK_USER_IDS: tuple[str, ...] = ()
+# The same by sign-in e-mail, kept as SHA-256 of the lower-cased address so the public repository
+# never shows it. Holds the owner's Google sign-in (2026-12-14, demo day).
+DEMO_LOCK_EMAIL_SHA256: tuple[str, ...] = (
+    "20ede2a0adc9b4d5287bed27d7b079c54efb8f59adcdb946c6d6c94d0c703ee0",
+)
+
+
+def email_hash(email: str) -> str:
+    return hashlib.sha256(email.strip().lower().encode()).hexdigest()
 
 
 def only_users() -> frozenset[str]:
@@ -165,15 +185,18 @@ def only_users() -> frozenset[str]:
     may make paid calls (Google, LLM); guests and everyone else are refused (2026-12-14, the
     demo: free API quota must not be spent by others). Unset or empty = everyone, as before."""
     raw = os.environ.get("ONLY_USER_IDS", "")
-    return frozenset(i.strip() for i in raw.split(",") if i.strip())
+    return frozenset(i.strip() for i in (*raw.split(","), *DEMO_LOCK_USER_IDS) if i.strip())
 
 
 def allow(caller: Caller, kind: Kind, quota: GuestQuota) -> bool:
     """One call of the day's limit: the signed-in user's own, or the guest's (per IP and in total).
     Signed-in users are counted too (2026-11-23): sign-up has no e-mail check."""
-    allowed = only_users()
-    if allowed and caller.user_id not in allowed:
-        return False
+    ids, emails = only_users(), frozenset(DEMO_LOCK_EMAIL_SHA256)
+    if ids or emails:
+        by_id = caller.user_id is not None and caller.user_id in ids
+        by_email = caller.email is not None and email_hash(caller.email) in emails
+        if not (by_id or by_email):
+            return False
     if caller.user_id is not None:
         return quota.charge_user(kind, caller.user_id)
     return quota.charge(kind, caller.ip)

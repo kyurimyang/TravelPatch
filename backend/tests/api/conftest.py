@@ -43,3 +43,12 @@ def no_live_services():
     get_guest_quota.cache_clear()
     yield
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def no_demo_lock(monkeypatch):
+    """The demo lock committed in deps.py (2026-12-14) is the host's choice, not what these tests
+    check: they run as if nobody had locked the server. test_auth_quota tests the lock itself."""
+    monkeypatch.setattr("app.routers.deps.DEMO_LOCK_EMAIL_SHA256", ())
+    monkeypatch.setattr("app.routers.deps.DEMO_LOCK_USER_IDS", ())
+    monkeypatch.delenv("ONLY_USER_IDS", raising=False)

@@ -144,3 +144,30 @@ def test_empty_list_means_everyone_as_before(monkeypatch) -> None:
     _quota(places=5, per_user=5)
     monkeypatch.setenv("ONLY_USER_IDS", " , ")
     assert _search() == 200
+
+
+def test_the_lock_kept_in_the_code_works_without_the_env(monkeypatch) -> None:
+    _quota(places=5, per_user=5)
+    monkeypatch.delenv("ONLY_USER_IDS", raising=False)
+    monkeypatch.setattr("app.routers.deps.DEMO_LOCK_USER_IDS", ("user-1",))
+    assert _search({"Authorization": "Bearer good"}) == 200
+    assert _search() == 429
+
+
+class EmailVerifier(FakeVerifier):
+    def identity(self, token: str) -> tuple[str, str | None]:
+        return self.user_id(token), " Owner@Example.com "
+
+
+def test_the_lock_by_email_hash_lets_only_that_address_in(monkeypatch) -> None:
+    from app.routers.deps import email_hash, get_verifier_optional
+
+    _quota(places=5, per_user=5)
+    monkeypatch.delenv("ONLY_USER_IDS", raising=False)
+    monkeypatch.setattr(
+        "app.routers.deps.DEMO_LOCK_EMAIL_SHA256", (email_hash("owner@example.com"),)
+    )
+    assert _search() == 429  # guest
+    assert _search({"Authorization": "Bearer good"}) == 429  # FakeVerifier: no e-mail
+    app.dependency_overrides[get_verifier_optional] = lambda: EmailVerifier()
+    assert _search({"Authorization": "Bearer good"}) == 200

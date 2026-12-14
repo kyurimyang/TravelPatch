@@ -37,6 +37,11 @@ class TokenVerifier:
 
     def user_id(self, token: str) -> str:
         """The user's id (`sub`) when the token is valid, else AuthError."""
+        return self.identity(token)[0]
+
+    def identity(self, token: str) -> tuple[str, str | None]:
+        """(`sub`, `email` or None) when the token is valid, else AuthError. Supabase puts the
+        sign-in e-mail in its access tokens (Google sign-in included)."""
         try:
             key = self._jwks.get_signing_key_from_jwt(token)
             claims = jwt.decode(
@@ -49,7 +54,8 @@ class TokenVerifier:
             )
         except jwt.PyJWTError as e:  # bad signature, expired, wrong audience, unknown kid...
             raise AuthError(type(e).__name__) from e
-        return str(claims["sub"])
+        email = claims.get("email")
+        return str(claims["sub"]), (str(email) if email else None)
 
 
 @lru_cache(maxsize=1)
