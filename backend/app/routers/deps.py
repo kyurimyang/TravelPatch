@@ -170,10 +170,8 @@ def get_caller(
 # Empty = no lock. To turn it off after the demo, empty both tuples and push.
 DEMO_LOCK_USER_IDS: tuple[str, ...] = ()
 # The same by sign-in e-mail, kept as SHA-256 of the lower-cased address so the public repository
-# never shows it. Holds the owner's Google sign-in (2026-12-14, demo day).
-DEMO_LOCK_EMAIL_SHA256: tuple[str, ...] = (
-    "20ede2a0adc9b4d5287bed27d7b079c54efb8f59adcdb946c6d6c94d0c703ee0",
-)
+# never shows it. Empty = no lock.
+DEMO_LOCK_EMAIL_SHA256: tuple[str, ...] = ()  # demo over (2026-12-14): open to everyone again
 
 
 def email_hash(email: str) -> str:
